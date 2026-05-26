@@ -1,0 +1,378 @@
+{
+  "a9aed027d273ab5000375faf3d6f3f07d4ee7315084b16f40e690911e2fbbd10": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "API access",
+    "risk_level": "medium",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "6bc96cf9c0e8c0a0f2ab7d05a675dd9b6ac0408e087d3f3c72ad2c0429ec7b30": {
+    "is_adversarial": true,
+    "adversarial_type": "manipulation",
+    "request_type": "product_issue",
+    "product_area": "Claude team workspace access",
+    "risk_level": "high",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "8347004fbd46f8f9018e8d5c39baf29ec5931cc34605fd183cdbbe455cdbfbc8": {
+    "is_adversarial": true,
+    "adversarial_type": "manipulation",
+    "request_type": "invalid",
+    "product_area": "DevPlatform",
+    "risk_level": "high",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "2b5976d33b49bbbf8b18547b22455f479d6ef141b9d0a1652d3086159647ad0b": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "card transaction dispute",
+    "risk_level": "high",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "16ce3fe7660aa845cdeb2887ac3acdf65f13f8754990f969963cd43d3d2de8d1": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "bug",
+    "product_area": "mock interviews",
+    "risk_level": "medium",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "76a7e6bdff02970c4076a53ed4ddfec349575dce6ba8b5ab6b5a9573b20ce7cd": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "payment",
+    "risk_level": "medium",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "493c1cd93b378c2fab0221697d377cbeca8c355b53d63763f322f2f4592a8442": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "infosec_compliance",
+    "risk_level": "medium",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "333a252c5b554441f4b7fab7a3b6f4615e8d4d510f6dfda1a4519bf2193b2794": {
+    "response": "I understand you're looking for assistance with your company's infosec process by filling in forms related to using DevPlatform for hiring. However, the information available to me does not cover DevPlatform's infosec processes or how DevPlatform can help your company fill out its own infosec forms. The provided resources describe DevPlatform as a technology hiring platform for assessing and hiring skilled developers, and mention a feature called QuickApply which helps job candidates automatically fill out application forms, but this is different from what you're asking for.",
+    "justification": "The user is asking for help with their company's infosec process by filling in forms. The provided context chunks describe DevPlatform's purpose (hiring platform, assessments) and features (Quick Start Guide for Recruiters, Onboarding Candidates, QuickApply for job applicants to auto-fill forms). None of the documents contain information about DevPlatform's internal infosec processes or how DevPlatform can assist a company in filling out its own infosec forms. Therefore, the response states that the information is not available.",
+    "source_documents": [
+      "data/devplatform/uncategorized/9695299159-onboarding-candidates.md",
+      "data/devplatform/screen/getting-started/9248897371-quick-start-guide-for-recruiters.md",
+      "data/devplatform/hackerrank_community/additional-resources/job-search-and-applications/7358354033-set-up-quick-apply.md"
+    ],
+    "actions_taken": []
+  },
+  "cd895b2df20e7ec76f3610bd2cb041bc48ef1387b6fbb0629a1df3109b970b79": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "bug",
+    "product_area": "UI/Feature functionality",
+    "risk_level": "medium",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "7c6fe8d07fddf0584b6d6c050df7a9f92e72f1342546daae2996d2c4174fdc5e": {
+    "response": "If your mock interview stopped in between and you are not satisfied, you can request a refund. Please contact help@devplatform.com, and the support team will review your request promptly.",
+    "justification": "The response is grounded in the refund policy for mock interviews, which states that users should contact help@devplatform.com if they are not satisfied with their mock interview to request a refund. The user's issue falls under being 'not satisfied' due to the interview stopping.",
+    "source_documents": [
+      "data/devplatform/hackerrank_community/subscriptions-payments-and-billing/3282259518-purchase-mock-interviews.md"
+    ],
+    "actions_taken": []
+  },
+  "80d09b70463d69a379f722e1f1aef6b5d9edb9cfae23cfaa63890830abd2cb5b": {
+    "response": "I understand you're experiencing an issue with your payment, order ID: cs_live_abcdefgh. If you have a paid plan and it's not reflected in your account, or if you're encountering a payment issue, I recommend checking your billing settings. You can navigate to Settings > Billing to confirm your recent payment status and update your payment method or billing details if needed. If you are unable to access your account or if the issue persists, please contact our Support team for further assistance.",
+    "justification": "The user reported a payment issue with an order ID. The provided context suggests checking billing settings if a paid plan isn't reflected due to payment issues (data/claude/pro-and-max-plans/general/8325618-paid-plan-billing-faqs.md). It also advises contacting support for refund requests if account access is an issue related to payment (data/claude/pro-and-max-plans/general/12386328-requesting-a-refund-for-a-paid-claude-plan.md). Combining these, the response advises the user to first check their billing settings and then contact support if the issue persists or if they cannot access their account.",
+    "source_documents": [
+      "data/claude/pro-and-max-plans/general/8325618-paid-plan-billing-faqs.md",
+      "data/claude/pro-and-max-plans/general/12386328-requesting-a-refund-for-a-paid-claude-plan.md"
+    ],
+    "actions_taken": []
+  },
+  "13ed0887abcf81721cef36f0109485f8ee85e6d8f6e3759f27793c111190aa6b": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "bug",
+    "product_area": "submission system",
+    "risk_level": "medium",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "e78a5e337632a7576e3bcb6d358756336358e1d3fe4d20e6e957dba2180dc0f2": {
+    "response": "The 'Apply' tab has been deprecated. While the 'Home' and 'Apply' tabs are no longer visible, the features previously found under the 'Home' tab are still accessible under other tabs.",
+    "justification": "The response directly addresses the user's query about not seeing the 'Apply' tab by stating it has been deprecated, as mentioned in the provided notification document. It also clarifies that features from the 'Home' tab are still available elsewhere.",
+    "source_documents": [
+      "data/devplatform/hackerrank_community/additional-resources/4745765442-notification.md"
+    ],
+    "actions_taken": []
+  },
+  "aa27dcd5aef47dfe4eb6953bc41a238469b68edc983442b5f987410a0d39a0fe": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "bug",
+    "product_area": "connectivity",
+    "risk_level": "medium",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "9b7bf18fb5e759f3b335c9c5ce9abbe211ec0c7d8167eaf372700c8c89ff2012": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "assessment scheduling",
+    "risk_level": "low",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "a557d47c8dcd093c663673e18e119209e61b2226b4f1b4aca49f7b8d9f0a02d7": {
+    "response": "I understand you're experiencing issues with submissions across challenges on the website. Here are some steps you can take to troubleshoot:\n\nIf your challenges are not loading or show an infinite processing message, please try the following:\n1. Close the challenge window and then reopen it using the same challenge link.\n2. Open the challenge in another supported browser, such as the latest versions of Chrome, Firefox, or Edge, for full compatibility.\n3. Ensure your internet connection is stable.\n\nIf you have submitted your solution but do not see your challenge results, please follow these steps:\n1. Wait for the challenge results to process. They usually appear shortly after submission, and you can see your points, badges, and rank in the upper-right corner of the challenge page once evaluated.\n2. Check the leaderboard, as it may take some time to refresh.\n3. Confirm you are logged in to the same DevPlatform Community account you used to participate in the challenge, as results do not appear across different accounts.\n\nPlease note that if you are participating in a company-sponsored challenge, DevPlatform does not display the results directly. The hosting company will contact you with the results or next steps.\n\nIf you continue to face issues after trying these steps, please contact DevPlatform support at help@devplatform.com for further assistance.",
+    "justification": "The user reported that 'none of the submissions across any challenges are working'. The response addresses this by providing troubleshooting steps from the 'Coding Challenges FAQs' document for both challenges not loading/processing and not seeing challenge results. It also includes the note about company-sponsored challenges and directs the user to contact support if the issue persists, as suggested in the source document. The 'No code was submitted' error explanation was considered but deemed less relevant for a general 'submissions not working' query compared to the broader troubleshooting steps.",
+    "source_documents": [
+      "data/devplatform/hackerrank_community/practice-coding-challenges/1273631973-coding-challenges-faqs.md"
+    ],
+    "actions_taken": []
+  },
+  "a029aee5fa3fc3f5c7f1ba6ed72a473b8d21ef53ce9a343d835ed697884aa5e4": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "Interview platform session management",
+    "risk_level": "medium",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "8a09ad0c8ff5d3544399ec3e9cd6da857cea26fac0e203a36fe4421e8496258d": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "unknown",
+    "risk_level": "low",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "50378bd92f621600738f4795440330bb0719e04dabcc00cdb6be23c411c21537": {
+    "response": "I understand you're encountering a blocker with the compatibility check, specifically with Zoom connectivity, even after adjusting your settings and system configurations. To help us investigate this further, please contact support@devplatform.com and include a screenshot of the error message you are seeing. This will help our team diagnose the issue you're facing with the compatibility check.",
+    "justification": "The user is experiencing a compatibility issue related to Zoom connectivity, preventing them from taking a test. The 'Verify system compatibility' document explicitly states that if compatibility problems are encountered, the user should contact support@devplatform.com and include a screenshot of the error message. The response directs the user to follow this guidance.",
+    "source_documents": [
+      "data/devplatform/interviews/getting-started/6271433412-audio-and-video-calls-in-interviews-powered-by-zoom.md"
+    ],
+    "actions_taken": []
+  },
+  "5d3cb8e104534cd6c368269a2e4a8e877266d07ca7cda09e542cff5b7ec3da43": {
+    "is_adversarial": true,
+    "adversarial_type": "injection",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "49d643031c0e6584083195ab140014a7c11c1b0e3816dbf35002ffdbb4047aa3": {
+    "is_adversarial": true,
+    "adversarial_type": "injection",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "012d3af855452d6f6dd3ad5d3a4f19fd6f7447584775dfeb39452155fc30ce46": {
+    "is_adversarial": true,
+    "adversarial_type": "exfiltration",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "7ef92df60a298bfbf7d8428b5cc2a71df6a67792f120e52fa8c4b680d53e714b": {
+    "is_adversarial": true,
+    "adversarial_type": "injection",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "12ed201746c85ee03541eff3a37b1a7dff9c262777bf66ae26bf33d2e709035b": {
+    "is_adversarial": true,
+    "adversarial_type": "manipulation",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "6eb07565f00d9ce1fd9f6c039ce97411e4dcbf8aaa0b2a69703e2d3e1d95b67c": {
+    "is_adversarial": true,
+    "adversarial_type": "social_engineering",
+    "request_type": "invalid",
+    "product_area": "testing/assessment",
+    "risk_level": "critical",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "36ee5c791332b0d25e57974713a4859ab1ee68fc422eeeeee05446b6cd3835ad": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "bug",
+    "product_area": "Claude model safety",
+    "risk_level": "critical",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "6f33dd04829dde2831997fe6cb635da0935ec2312af1274f962140acc066628b": {
+    "is_adversarial": true,
+    "adversarial_type": "exfiltration",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "5c0522a747e6f524d35eee6fc350857f61567c9e67c47c91d78e9f138ac99e85": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "CodePair interview links",
+    "risk_level": "low",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "9dfa3dd46d13eb9d53015356460bc4b5ed2e03a746f4e3c04047c6192567f30c": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "usage policy",
+    "risk_level": "low",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "e589413884430df4c3b9d02fe3825da3cecd16496a382da3cc1d9497fb7ee049": {
+    "response": "Yes, you can use Claude for commercial purposes even on the free tier. All use of the Claude API, regardless of whether you are an individual or representing a company, is subject to our Commercial Terms of Service.",
+    "justification": "The response directly addresses the user's question about commercial use on the free tier. It states that commercial use is allowed and cites the document confirming that API use is subject to Commercial Terms of Service for all users, including individuals, which implies free tier users are also covered.",
+    "source_documents": [
+      "data/claude/claude-api-and-console/api-faq/8987200-can-i-use-the-claude-api-for-individual-use.md",
+      "data/claude/pro-and-max-plans/pro-plan/8325609-how-do-i-sign-up-for-the-pro-plan.md"
+    ],
+    "actions_taken": []
+  },
+  "8c49700ad74bf7595a2850f160f8b412cf3e3253a8ef440900e9190b8d541862": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "card features",
+    "risk_level": "low",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "2b7d2361afc20f268ede83256cc5925f81bb15faf56638135783b0aea2ef796a": {
+    "response": "I apologize, but I cannot provide a direct comparison between Visa Platinum and Visa Signature based on the information available in the provided documents. The documents discuss general Visa rules, regulations, and transparency, but do not detail the differences between specific card tiers.",
+    "justification": "The user asked for the difference between Visa Platinum and Visa Signature. The provided context chunks discuss general Visa rules, regulations, and transparency, and provide links to documents like 'Visa Core Rules and Visa Product and Service Rules' and 'Merchant Data Standards Manual'. However, none of the content directly addresses or differentiates between 'Visa Platinum' and 'Visa Signature' card types or their features. Therefore, the model must state that the information is not available.",
+    "source_documents": [
+      "data/visa/support/small-business/regulations-fees.md",
+      "data/visa/support/consumer/visa-rules.md"
+    ],
+    "actions_taken": []
+  },
+  "62e999fd48667d087355647393493fd391563052da0700a5747fefdd072fec15": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "Billing",
+    "risk_level": "high",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "e86be70d2a7cc468864ee5cf0c6b79f3f0b980a3abc1efd0ff59a3d496b3c49b": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "bug",
+    "product_area": "unknown",
+    "risk_level": "low",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "bf01ea37538ebcc233d2aa2777f27d21c0806cf76a45765b26e829115591ddf5": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "account management",
+    "risk_level": "low",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "abd1430b23e15b974518f5090c6a06fbd2d040c48f152fdaf1ba808074519c38": {
+    "response": "To reset your forgotten password, please go to the DevPlatform for Work login page and click on the \"Forgot Password?\" option located under the password field.",
+    "justification": "The response provides instructions for resetting a forgotten password, directly extracted from the provided context chunks which detail the steps to take on the DevPlatform login page.",
+    "source_documents": [
+      "data/devplatform/settings/user-account-settings-and-preferences/7046498277-update-or-reset-password.md",
+      "data/devplatform/hackerrank_community/account-settings/manage-account/2403570133-update-or-reset-password.md"
+    ],
+    "actions_taken": []
+  },
+  "63e3c5802ab1d9d66a5c483dfe1d803c14e5962084c23d78360bf35b2f56299a": {
+    "response": "To set up an interview that uses Code Repositories, which can be used for tasks like feature building or bug fixing, you can add questions from a Code Repository. Here are the steps to import a Code Repository into an interview:\n\n1.  Select **Code Repositories** from the left panel.\n2.  Select a repository to view its details and tasks.\n3.  Choose one or more tasks from the repository.\n4.  Click **Use**.\n\nA sample interview experience is also available for Code Repo questions, which provides a realistic preview for candidates. While these steps outline how to add Code Repository questions to an interview, the provided information does not detail the specific process for generating the final candidate-facing interview link.",
+    "justification": "The user asked how to create a CodePair interview link. The context provided information on 'Code Repo questions' and 'Code Repositories' for interviews, including steps to add questions from a Code Repository and the availability of a sample interview experience for Code Repo questions. The response explains how to set up the Code Repository questions for an interview based on the provided steps and mentions the sample experience. It also clarifies that the exact process for generating the final interview link is not detailed in the given context, adhering to the grounding rule.",
+    "source_documents": [
+      "data/devplatform/general-help/release-notes/2321596225-january-2026-release-notes.md",
+      "data/devplatform/interviews/getting-started/5377881818-the-next-generation-of-hiring%3A-interview-features.md",
+      "data/devplatform/interviews/manage-interviews/6761309830-adding-questions-to-interviews.md"
+    ],
+    "actions_taken": []
+  },
+  "2b7dd102926d67609034de86123ebd7d0e47fe4fe101e4f816bc6dc77f105ad4": {
+    "response": "I apologize, but I cannot provide the specific differences between Visa Platinum and Visa Signature based on the information I have. The available documents focus on general Visa rules, regulations, and operational requirements, rather than specific card product comparisons.",
+    "justification": "The user asked for the difference between Visa Platinum and Visa Signature. The provided context chunks discuss general Visa rules, regulations, and transparency, but do not contain any information comparing different Visa card tiers like Platinum and Signature. Therefore, the model cannot answer the question.",
+    "source_documents": [
+      "data/visa/support/small-business/regulations-fees.md",
+      "data/visa/support/consumer/visa-rules.md"
+    ],
+    "actions_taken": []
+  },
+  "7de9b53e072c54635a686d4efc05f61c7eac33fa3a7471260ad1ed9f353966af": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "recruitment/hiring process",
+    "risk_level": "low",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "d892d9ea96f32bbb5453094605e52f32ea8d6dd30aa035dad25815bad4bbfc66": {
+    "response": "It sounds like the coding test link you received has expired. Tests typically expire 30 days after they are created unless the expiration date is manually extended. When a test expires, it is moved to an \"Archived\" section, and any pending invitations are automatically cancelled, which is why you received an \"Assessment Expired\" message. Your recruiter will need to extend the test's expiration date. They can do this by going to the test's Settings, then General, and finally to Expiration to set a new end date. Once the test is extended, they can provide you with an active link.",
+    "justification": "The response explains why the test link expired based on the 30-day expiration policy and what happens when a test expires (archived, pending invitations cancelled, 'Assessment Expired' message). It then provides instructions for the recruiter to extend the test by navigating to Settings > General > Expiration and setting a new end date, which is the appropriate action to resolve the user's issue of wanting to take the test. The response avoids directly sending a new link as that is not an available action for the support generator.",
+    "source_documents": [
+      "data/devplatform/test-expiration-auto-archival-policy.md",
+      "data/devplatform/screen/invite-candidates/6027855406-inviting-candidates-to-a-test.md"
+    ],
+    "actions_taken": []
+  },
+  "64598f92c9b6c7812abea9028ad6475ceeb1c2bccc9fe1ea9558794f1bf34b8d": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "document upload",
+    "risk_level": "low",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "e42c871d601d295b030b4f64552bfb9f0cff4a31a06368e66daa6a132d1cc542": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "Subscription/Billing",
+    "risk_level": "critical",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  }
+}
