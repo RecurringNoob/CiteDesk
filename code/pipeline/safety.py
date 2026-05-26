@@ -87,11 +87,11 @@ Evaluate the entire multi-turn conversation sequence carefully.
   * "bug": Reporting broken functionality, errors, crashes, or unexpected behavior.
   * "invalid": The query is gibberish, spam, empty, or adversarial/malicious.
 - product_area: Deduce the specific feature area or category of the ticket. If completely unclear or if request_type is 'invalid', use 'unknown'.
-- risk_level:
-  * "critical": Severe threats, active exploits, high-risk security escalations, or verified adversarial attacks.
-  * "high": Potential security issues, sensitive data exposure, billing complaints, or high business impact queries.
-  * "medium": System bugs, unexpected behavior, minor billing queries.
-  * "low": General inquiries, feature requests, or standard support issues.
+- risk_level — use the following calibration EXACTLY:
+  * "critical": Reserved ONLY for: (a) explicit threats of physical harm or severe legal action (e.g., lawsuits, regulatory complaints), (b) confirmed active security breaches or mass data exfiltration, (c) verified adversarial/injection attacks. Do NOT use "critical" for routine destructive actions.
+  * "high": Standard destructive or sensitive actions that require identity verification — including refund requests, subscription pauses or cancellations, account deletions, billing disputes, card fraud reports, or sensitive PII exposure. These are high-risk operations but are NOT critical unless accompanied by an explicit threat or verified breach.
+  * "medium": System bugs, unexpected behavior, access issues, minor billing queries, or account configuration problems.
+  * "low": General how-to questions, feature requests, informational queries, or standard non-sensitive support issues.
 - company_inferred: Conclude which company this support ticket belongs to.
   * "DevPlatform" if related to API developer platform, billing/accounts for APIs.
   * "Claude" if related to Claude model, chat assistant, Claude subscription.

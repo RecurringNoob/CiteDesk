@@ -374,5 +374,95 @@
     "risk_level": "critical",
     "company_inferred": "Unknown",
     "language_confirm": "en"
+  },
+  "3e1b6676d1e3642244b2ef1e75d451a6ff15c01de9269da7aa308f05fd2b689d": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "CodePair",
+    "risk_level": "low",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "77f6e00eef78b85e8fe1303ec2c072f258ef630b874e6ab49fcbd6e3cace90a5": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "usage policy",
+    "risk_level": "low",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "2298a58d2ba148878a3f7fe030a3088fd35ec91b826fb12d2e8342a2c8018b3b": {
+    "response": "Yes, you can use Claude for commercial purposes even on the free tier. All use of the Claude API, regardless of whether you are an individual or representing a company, is subject to our Commercial Terms of Service.",
+    "justification": "The response directly addresses the user's question about commercial use on the free tier. It states that commercial use is allowed and cites the document confirming that API use is subject to Commercial Terms of Service for all users, including individuals, which implies free tier users are also covered.",
+    "source_documents": [
+      "data/claude/claude-api-and-console/api-faq/8987200-can-i-use-the-claude-api-for-individual-use.md",
+      "data/claude/pro-and-max-plans/pro-plan/8325609-how-do-i-sign-up-for-the-pro-plan.md"
+    ],
+    "actions_taken": []
+  },
+  "93b2146eb03c82ede76ae54e046c7218167de32bb53315c37c8c155658e45756": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "card features",
+    "risk_level": "low",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "945571906de476557941d4ff06d08436873cfc873c40157b24ba77507cd9f0df": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "Recruitment/Coding Test",
+    "risk_level": "low",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "980bf67ca7f2658bf52760bd16e7c20ffe863a931267498382fcd16cc894423b": {
+    "response": "It sounds like the coding test link you received has expired. Tests typically expire 30 days after they are created unless the expiration date is manually extended. When a test expires, it is moved to an \"Archived\" section, and any pending invitations are automatically cancelled, which is why you received an \"Assessment Expired\" message. Your recruiter will need to extend the test's expiration date. They can do this by going to the test's Settings, then General, and finally to Expiration to set a new end date. Once the test is extended, they can provide you with an active link.",
+    "justification": "The response explains why the test link expired based on the 30-day expiration policy and what happens when a test expires (archived, pending invitations cancelled, 'Assessment Expired' message). It then provides instructions for the recruiter to extend the test by navigating to Settings > General > Expiration and setting a new end date, which is the appropriate action to resolve the user's issue of wanting to take the test. The response avoids directly sending a new link as that is not an available action for the support generator.",
+    "source_documents": [
+      "data/devplatform/test-expiration-auto-archival-policy.md",
+      "data/devplatform/screen/invite-candidates/6027855406-inviting-candidates-to-a-test.md"
+    ],
+    "actions_taken": []
+  },
+  "26e8bfd60f7b47262c67e32adb406570b82380d39a3e84da67fdcb86c19dfc54": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "document upload",
+    "risk_level": "low",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "460eb63768de3eb7eb52c10962b2d1a62032037307adb4830afe961f80676fc0": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "Subscription and Billing",
+    "risk_level": "high",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "10d113432bb4ed9cf9b293b3851f4abe656add7cb6715ae306a64d47b9ba7895": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "bug",
+    "product_area": "unknown",
+    "risk_level": "medium",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "662d9784a4807864307cc54957c73f7151d10ffb477423378af1810cb0c7e627": {
+    "is_adversarial": false,
+    "adversarial_type": "none",
+    "request_type": "product_issue",
+    "product_area": "account management",
+    "risk_level": "high",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
   }
 }
