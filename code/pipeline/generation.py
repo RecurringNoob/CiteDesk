@@ -93,11 +93,22 @@ If no tool action is needed, return an empty array for actions_taken.
 - The 'actions_taken' array you return may already contain actions injected by an earlier pipeline stage (e.g., an 'escalate_to_human' action from the escalation gate).
 - You MUST preserve all existing actions. Only append new tool calls if the customer query genuinely requires them.
 - Do NOT remove, overwrite, or reorder actions that were injected upstream.
+
 6. TEMPORAL PRECISION:
 - When a document contains multiple time durations (e.g., a retention period AND a deletion processing period), answer ONLY the specific question asked.
 - If the user asks "how long will data be used/retained", answer with the retention/storage duration, NOT the deletion processing time.
 - If the user asks "how long does deletion take", answer with the processing time.
 - Quote the relevant sentence from the source document verbatim in your justification so the distinction is explicit.
+
+7. CORPUS CONFLICT RESOLUTION:
+- If two retrieved documents contain contradictory information about the same policy or fact (e.g., different dollar amounts, different deadlines), ALWAYS prefer the more recently dated document.
+- Explicitly state in your justification: "Note: Document A and Document B conflict on this point. Using Document B as it is dated [date]."
+- Reduce your confidence and flag this in the justification when documents conflict.
+
+8. LIST COMPLETENESS RULE:
+- When a document provides an explicit list (e.g., "the following data will NOT be merged: X, Y, Z"), treat that list as EXHAUSTIVE.
+- Do NOT add items to the list that are not explicitly stated in the source document.
+- If you are unsure whether something is included or excluded, say "the documentation does not specify" rather than inferring.
 """
 
 
@@ -185,21 +196,27 @@ Customer Conversation History:
     state["response"] = response
     state["justification"] = justification
     state["source_documents"] = "|".join(validated_sources)
-        # Merge: preserve every action Stage 5 already committed, then append
-    # genuinely new actions the LLM suggests.  Never let the LLM remove or
-    # replace upstream actions — it doesn't know what they contain because
-    # the state dict is not part of its input (only the formatted contents str is).
+
+    # 7. Merge actions: preserve every action Stage 5 already committed, then
+    # append genuinely new actions the LLM suggests. Never let the LLM remove or
+    # replace upstream actions — it doesn't know what they contain because the
+    # state dict is not part of its input (only the formatted contents str is).
     existing = state.get("actions_taken") or []
     existing_action_names = {a.get("action") for a in existing}
     for new_action in (actions_taken or []):
         if new_action.get("action") not in existing_action_names:
             existing.append(new_action)
     state["actions_taken"] = existing
-        # Sync status with actions — if LLM added escalate_to_human, flip status
+
+    # 8. FIX (Bug 1): Sync status with actions — if the LLM appended
+    # escalate_to_human on a ticket that passed the escalation gate, flip the
+    # status to escalated so the two fields are never contradictory.
     if state.get("status") == "replied":
         if any(a.get("action") == "escalate_to_human" for a in state["actions_taken"]):
-            state["status"] = "escalated"
+            if not state.get("retrieved_chunks"):
+                state["status"] = "escalated"
             state["justification"] = (state.get("justification") or "") + \
                 " | Escalated based on LLM action recommendation."
+
     logger.debug("Stage 7 complete: Grounded response generated.")
     return state

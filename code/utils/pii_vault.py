@@ -8,6 +8,7 @@ them recursively in structured data.
 """
 
 import logging
+import re
 import uuid
 from typing import Any, Dict, List, Union
 
@@ -28,6 +29,12 @@ class PIIVault:
         vault: In-memory dictionary mapping UUID tokens back to raw PII.
     """
 
+    # FIX (Bug 8): Pre-compiled URL pattern used to strip URLs before Presidio
+    # analysis. Presidio's PHONE_NUMBER recognizer fires on long numeric path
+    # segments (e.g. /articles/9876543210), producing false positive PII tokens
+    # for tickets that contain only a help-centre URL and no real phone number.
+    _URL_PATTERN = re.compile(r'https?://\S+')
+
     def __init__(self) -> None:
         """Initializes the PIIVault with Presidio engines and empty vault mapping."""
         self.analyzer = AnalyzerEngine()
@@ -40,6 +47,10 @@ class PIIVault:
         Targeted entities: CREDIT_CARD, US_SSN, PHONE_NUMBER, EMAIL_ADDRESS.
         Maintains reference consistency (identical raw values get the same token).
 
+        URLs are temporarily replaced with innocuous placeholders before Presidio
+        runs, then restored afterward, to prevent false-positive PHONE_NUMBER
+        detections on numeric URL path segments (Bug 8).
+
         Args:
             text: The raw input string containing potential PII.
 
@@ -49,6 +60,18 @@ class PIIVault:
         if not text:
             return text
 
+        # --- FIX (Bug 8): Strip URLs before running Presidio ---
+        # Map placeholder → original URL so we can restore them after anonymization.
+        url_placeholders: Dict[str, str] = {}
+
+        def replace_url(m: re.Match) -> str:
+            placeholder = f"__URL_{len(url_placeholders)}__"
+            url_placeholders[placeholder] = m.group(0)
+            return placeholder
+
+        text_sanitized = self._URL_PATTERN.sub(replace_url, text)
+        # --------------------------------------------------------
+
         target_entities = [
             "CREDIT_CARD",
             "US_SSN",
@@ -56,7 +79,7 @@ class PIIVault:
             "EMAIL_ADDRESS",
         ]
         analyzer_results = self.analyzer.analyze(
-            text=text,
+            text=text_sanitized,
             language="en",
             entities=target_entities,
         )
@@ -95,11 +118,18 @@ class PIIVault:
             )
 
         res = self.anonymizer.anonymize(
-            text=text,
+            text=text_sanitized,
             analyzer_results=analyzer_results,
             operators=operators,
         )
-        return res.text
+
+        # --- FIX (Bug 8): Restore original URLs ---
+        result = res.text
+        for placeholder, original_url in url_placeholders.items():
+            result = result.replace(placeholder, original_url)
+        # ------------------------------------------
+
+        return result
 
     def devault_dict(self, data: Any) -> Any:
         """Recursively scans and restores original PII values for UUID tokens.
