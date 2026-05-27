@@ -107,7 +107,8 @@ async def run_stage_4(state: Dict[str, Any], top_k: int = 3) -> Dict[str, Any]:
         chunk_info["similarity_score"] = float(dist)
 
         # Apply company metadata filter
-        if filter_company is not None and chunk_info.get("company") != filter_company:
+        chunk_company = (chunk_info.get("company") or "").lower()
+        if filter_company is not None and chunk_company != filter_company.lower():
             continue
 
         filtered_chunks.append(chunk_info)

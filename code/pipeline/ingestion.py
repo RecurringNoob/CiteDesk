@@ -58,7 +58,11 @@ async def run_stage_1(csv_row: Dict[str, Any], pii_vault: PIIVault) -> Dict[str,
     # 3. Detect primary language with langdetect (fallback to 'en')
     if combined_text.strip():
         try:
-            lang = str(langdetect.detect(combined_text)).strip().lower()
+            langs = langdetect.detect_langs(combined_text)
+            if langs and langs[0].prob >= 0.80:
+                lang = langs[0].lang.strip().lower()
+            else:
+                lang = "en"
         except Exception as e:
             logger.debug("langdetect failed, falling back to 'en'. Error: %s", e)
             lang = "en"

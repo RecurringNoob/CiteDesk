@@ -72,7 +72,7 @@ logger = logging.getLogger("main")
 # ---------------------------------------------------------------------------
 # File paths
 # ---------------------------------------------------------------------------
-INPUT_CSV = REPO_ROOT / "support_tickets" / "behaviral_test.csv"
+INPUT_CSV = REPO_ROOT / "support_tickets" / "support_tickets.csv"
 OUTPUT_CSV = REPO_ROOT / "support_tickets" / "output.csv"
 
 # Output columns (must match output.csv header exactly)
@@ -115,18 +115,20 @@ async def process_ticket(
         # ── Stage 2/3: Safety + Classification Mega-Prompt ─────────────────
         state = await run_stage_2_3(state, llm_client)
 
-        # ── Stage 4: Retrieval ──────────────────────────────────────────────
-        state = await run_stage_4(state)
+        if not state.get("is_adversarial"):
+            # ── Stage 4: Retrieval ──────────────────────────────────────────────
+            state = await run_stage_4(state)
 
-        # ── Stage 4b: Confidence Scoring ────────────────────────────────────
-        state = calculate_confidence(state)
+            # ── Stage 4b: Confidence Scoring ────────────────────────────────────
+            state = calculate_confidence(state)
 
         # ── Stage 5: Escalation Gate ────────────────────────────────────────
         state = run_stage_5(state)
 
         # ── Stage 7: Grounded Generation ────────────────────────────────────
         # (runs before Stage 6 so the LLM can propose tool calls)
-        state = await run_stage_7(state, llm_client)
+        if not state.get("is_adversarial"):
+            state = await run_stage_7(state, llm_client)
 
         # ── Stage 6: Tool Validation Gate + PII De-vaulting ─────────────────
         state = run_stage_6(state, vault)
@@ -181,7 +183,7 @@ def _build_output_row(csv_row: Dict[str, Any], state: Dict[str, Any]) -> Dict[st
         "source_documents": _serialise(state.get("source_documents")),
         "risk_level":       _serialise(state.get("risk_level")),
         "pii_detected":     _serialise(state.get("pii_detected")),
-        "language":         _serialise(state.get("language")),
+        "language":         _serialise(state.get("language_confirm") or state.get("language") or "en"),
         "actions_taken":    _serialise(state.get("actions_taken")),
     }
 

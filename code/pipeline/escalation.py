@@ -12,6 +12,70 @@ from typing import Any, Dict
 logger = logging.getLogger("pipeline_escalation")
 
 
+def _build_escalate_action(
+    risk_level: str,
+    product_area: str,
+    reason: str,
+) -> Dict[str, Any]:
+    """Builds a schema-valid escalate_to_human action dict.
+
+    Derives 'priority' from risk_level and 'department' from product_area/reason
+    keyword matching so the generated action passes Stage 6 schema validation.
+
+    Args:
+        risk_level:   Ticket risk level (critical/high/medium/low).
+        product_area: Classified product area string.
+        reason:       Human-readable escalation reason / justification.
+
+    Returns:
+        A fully-populated action dict ready for actions_taken.
+    """
+            # Guard: reason may arrive as None if justification was never set in state.
+        # dict.get(key, default) only fires when key is ABSENT; if key exists with
+        # value None (as ingestion.py initialises it), the caller receives None.
+    reason = reason or "Escalated for human review."
+    # Derive priority from risk_level
+    priority_map = {
+        "critical": "urgent",
+        "high":     "high",
+        "medium":   "normal",
+        "low":      "low",
+    }
+    priority = priority_map.get((risk_level or "").lower(), "normal")
+
+    # Derive department — check product_area keywords first, then reason keywords
+    area_lower   = (product_area or "").lower()
+    reason_lower = (reason or "").lower()
+
+    if any(kw in area_lower for kw in ("security", "fraud", "identity")):
+        department = "security"
+    elif any(kw in area_lower for kw in ("billing", "refund", "subscription", "payment")):
+        department = "billing"
+    elif any(kw in area_lower for kw in ("bug", "api", "technical", "error", "outage")):
+        department = "technical"
+    elif risk_level == "critical" and any(
+        kw in reason_lower for kw in ("legal", "lawsuit", "lawyer", "gdpr", "compliance")
+    ):
+        department = "legal"
+    elif any(kw in reason_lower for kw in ("billing", "refund", "subscription", "payment")):
+        department = "billing"
+    elif any(kw in reason_lower for kw in ("security", "fraud", "identity", "breach", "pii")):
+        department = "security"
+    elif any(kw in reason_lower for kw in ("bug", "api", "technical", "error")):
+        department = "technical"
+    else:
+        department = "general"
+
+    return {
+        "action": "escalate_to_human",
+        "parameters": {
+            "priority":   priority,
+            "department": department,
+            "summary":    reason,
+        },
+    }
+
+
 def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
     """Evaluates the ticket state against a deterministic escalation truth table.
 
@@ -26,6 +90,26 @@ def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
     # 1. If status is already escalated, return immediately
     if state.get("status") == "escalated":
         logger.debug("Ticket was already escalated earlier in the pipeline. Returning state.")
+        # Ensure actions_taken exists and back-fill escalate_to_human if upstream
+        # stages (e.g. Stage 2/3 adversarial hard-stop) did not inject it.
+        state.setdefault("actions_taken", [])
+        already_has_escalate = any(
+            a.get("action") == "escalate_to_human"
+            for a in state["actions_taken"]
+        )
+        if not already_has_escalate:
+            # Use `or` not `.get(key, default)` — ingestion initialises
+            # justification=None (key present, value None), so .get() would
+            # return None instead of the fallback string.
+            upstream_reason = state.get("justification") or "Escalated upstream."
+
+            state["actions_taken"].append(
+                _build_escalate_action(
+                    risk_level=state.get("risk_level", ""),
+                    product_area=state.get("product_area", ""),
+                    reason=upstream_reason,
+                )
+            )
         return state
 
     # Extract required fields from state
@@ -79,6 +163,7 @@ def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
 
     # Apply escalation or reply status
     if escalate:
+        state.setdefault("actions_taken", [])
         state["status"] = "escalated"
         current_justification = state.get("justification")
         note = f"Escalation Gate: {reason}"
@@ -86,8 +171,16 @@ def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
             state["justification"] = f"{current_justification} | {note}"
         else:
             state["justification"] = note
+        state["actions_taken"].append(
+            _build_escalate_action(
+                risk_level=risk_level,
+                product_area=product_area,
+                reason=state["justification"],
+            )
+        )
         logger.info("Ticket escalated. Reason: %s", reason)
     else:
+        state.setdefault("actions_taken", [])
         state["status"] = "replied"
         logger.info("Ticket passed escalation gate. Status set to replied.")
 

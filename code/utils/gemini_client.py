@@ -45,8 +45,8 @@ class GeminiClient:
         dev_mode_str = os.environ.get("DEV_MODE", "True").strip().lower()
         self.dev_mode = dev_mode_str == "true"
 
-        # Rate limits: 15 RPM (0.25 TPS) in DEV_MODE, 900 RPM (15.0 TPS) in Production
-        rate = 0.25 if self.dev_mode else 15.0
+        # Rate limits: 3 RPM (0.05 TPS, 1 req/20 s) in DEV_MODE, 900 RPM (15.0 TPS) in Production
+        rate = 0.05 if self.dev_mode else 15.0
         self.token_bucket = TokenBucket(rate)
 
         # Caching paths (dev_mode only)
@@ -59,7 +59,7 @@ class GeminiClient:
             self._load_cache()
 
         # Initialize the official GenAI Client (resolves GEMINI_API_KEY from environment)
-        api_key = os.environ.get("GEMINI_API_KEY")
+        api_key = os.environ.get("GOOGLE_API_KEY")
         if api_key:
             self.client = genai.Client(api_key=api_key)
         else:
@@ -121,7 +121,7 @@ class GeminiClient:
         contents: str,
         response_schema: dict,
         temperature: float = 0.0,
-        model_name: str = "gemini-2.5-flash",
+        model_name: str = "gemini-3.1-flash-lite",
     ) -> dict:
         """Sends an async structured content generation request to Gemini.
 
@@ -186,32 +186,32 @@ class GeminiClient:
                 return result_dict
 
             except APIError as e:
-                is_rate_limit = False
-                # Inspect for HTTP 429 Rate Limits
-                if hasattr(e, "code") and e.code == 429:
-                    is_rate_limit = True
-                elif hasattr(e, "status_code") and e.status_code == 429:
-                    is_rate_limit = True
-                elif (
-                    "429" in str(e)
-                    or "RESOURCE_EXHAUSTED" in str(e).upper()
-                ):
-                    is_rate_limit = True
+                error_str = str(e).upper()
+                # Detect quota / availability errors: 429 (Resource Exhausted) or 503 (Unavailable)
+                is_quota_error = (
+                    (hasattr(e, "code") and e.code in (429, 503))
+                    or (hasattr(e, "status_code") and e.status_code in (429, 503))
+                    or "429" in error_str
+                    or "503" in error_str
+                    or "RESOURCE_EXHAUSTED" in error_str
+                    or "UNAVAILABLE" in error_str
+                )
 
-                if is_rate_limit and attempt < retries - 1:
-                    # Exponential backoff with jitter
-                    wait_time = (2**attempt) + random.uniform(0.1, 0.5)
+                if is_quota_error and attempt < retries - 1:
+                    # Sleep a full 60 s to ensure the quota window fully clears
+                    # before retrying — short exponential backoff is insufficient
+                    # for per-minute quota windows.
                     logger.warning(
-                        "Gemini API rate limited (429). Retrying in %.2f seconds (attempt %d/%d)...",
-                        wait_time,
+                        "Gemini API quota/availability error (429/503). "
+                        "Sleeping 60 s to clear quota window (attempt %d/%d)...",
                         attempt + 1,
                         retries,
                     )
-                    await asyncio.sleep(wait_time)
+                    await asyncio.sleep(60)
                     continue
                 else:
                     logger.error(
-                        "Gemini API Error: %s (attempts exhausted)", e
+                        "Gemini API Error: %s (attempts exhausted or non-retriable)", e
                     )
                     raise e
 

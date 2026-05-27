@@ -10,6 +10,8 @@ along with associated metadata stored in a JSON file.
 import json
 import logging
 import os
+import re
+import yaml
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
@@ -60,13 +62,21 @@ def get_company_from_path(file_path: Path) -> str:
     return "unknown"
 
 
-def build_breadcrumb(company: str, header_metadata: Dict[str, str]) -> str:
+def build_breadcrumb(
+    company: str,
+    header_metadata: Dict[str, str],
+    frontmatter: Dict[str, Any],
+) -> str:
     """Builds a hierarchical breadcrumb string for prepending to the text chunk.
+
+    Uses frontmatter 'breadcrumbs' list and 'title' when present to produce a
+    richer context string; falls back to markdown header hierarchy otherwise.
 
     Args:
         company: The company name (e.g., 'claude').
         header_metadata: The metadata dictionary returned by the
           MarkdownHeaderTextSplitter.
+        frontmatter: Parsed YAML frontmatter dict for this file.
 
     Returns:
         A breadcrumb string like "Claude > Category > Topic: ".
@@ -74,12 +84,23 @@ def build_breadcrumb(company: str, header_metadata: Dict[str, str]) -> str:
     company_display = COMPANY_DISPLAY_MAP.get(company, company.capitalize())
     parts = [company_display]
 
-    if "Header 1" in header_metadata:
-        parts.append(header_metadata["Header 1"])
-    if "Header 2" in header_metadata:
-        parts.append(header_metadata["Header 2"])
-    if "Header 3" in header_metadata:
-        parts.append(header_metadata["Header 3"])
+    # Prefer explicit breadcrumbs list from YAML frontmatter
+    fm_breadcrumbs = frontmatter.get("breadcrumbs", [])
+    if fm_breadcrumbs and isinstance(fm_breadcrumbs, list):
+        parts.extend(str(b) for b in fm_breadcrumbs if b)
+    else:
+        # Fall back to markdown header hierarchy
+        if "Header 1" in header_metadata:
+            parts.append(header_metadata["Header 1"])
+        if "Header 2" in header_metadata:
+            parts.append(header_metadata["Header 2"])
+        if "Header 3" in header_metadata:
+            parts.append(header_metadata["Header 3"])
+
+    # Append page title from frontmatter if it adds context beyond the last crumb
+    fm_title = frontmatter.get("title", "").strip()
+    if fm_title and (not parts or parts[-1] != fm_title):
+        parts.append(fm_title)
 
     return " > ".join(parts) + ": "
 
@@ -117,6 +138,45 @@ def process_markdown_file(
         logger.error(f"Failed to read file {file_path}: {e}")
         return chunks, metadatas
 
+    frontmatter: Dict[str, Any] = {}
+    if content.startswith("---"):
+        # Temporarily replace '---' with '___' inside quoted YAML string values
+        # so the split doesn't prematurely truncate the frontmatter block.
+        def _escape_yaml_dashes(match):
+            return match.group(0).replace("---", "___")
+            
+        content = re.sub(r'^\w+:\s*"[^"]*---[^"]*"', _escape_yaml_dashes, content, flags=re.MULTILINE)
+
+        parts = content.split("---", 2)
+        if len(parts) >= 3:
+            raw_yaml = parts[1]
+            try:
+                frontmatter = yaml.safe_load(raw_yaml) or {}
+                # Restore '___' back to '---' in parsed string values
+                for k, v in frontmatter.items():
+                    if isinstance(v, str) and "___" in v:
+                        frontmatter[k] = v.replace("___", "---")
+            except yaml.YAMLError as e:
+                logger.warning(
+                    f"YAML parse error in {relative_path}, falling back to regex. Error: {e}"
+                )
+                # Regex fallback for malformed YAML — extracts the three key fields
+                title_match = re.search(r'title:\s*"?([^"\n]+)"?', raw_yaml)
+                if title_match:
+                    frontmatter["title"] = title_match.group(1).strip()
+
+                iso_match = re.search(r'last_updated_iso:\s*"?([^"\n]+)"?', raw_yaml)
+                if iso_match:
+                    frontmatter["last_updated_iso"] = iso_match.group(1).strip()
+
+                url_match = re.search(r'source_url:\s*"?([^"\n]+)"?', raw_yaml)
+                if url_match:
+                    frontmatter["source_url"] = url_match.group(1).strip()
+
+            # Always strip frontmatter block from body, regardless of parse outcome
+            content = parts[2].strip()
+
+
     # First pass: split by markdown headers H1, H2, and H3
     headers_to_split_on = [
         ("#", "Header 1"),
@@ -129,7 +189,7 @@ def process_markdown_file(
     header_splits = header_splitter.split_text(content)
 
     for doc in header_splits:
-        breadcrumb = build_breadcrumb(company, doc.metadata)
+        breadcrumb = build_breadcrumb(company, doc.metadata, frontmatter)
         breadcrumb_tokens = len(tokenizer.encode(breadcrumb))
 
         # Enforce strict 500-token chunk limit including the breadcrumb
@@ -167,6 +227,9 @@ def process_markdown_file(
                     "timestamp": timestamp,
                     "source_path": relative_path,
                     "header_breadcrumb": breadcrumb,
+                    "last_updated_iso": frontmatter.get("last_updated_iso", ""),
+                    "source_url": frontmatter.get("source_url", ""),
+                    "title": frontmatter.get("title", ""),
                 }
             )
 

@@ -143,6 +143,10 @@ async def run_stage_2_3(state: Dict[str, Any], llm_client: GeminiClient) -> Dict
     state["company_inferred"] = response_dict.get("company_inferred", "Unknown")
     state["language_confirm"] = response_dict.get("language_confirm", state.get("language", "en"))
 
+    # Trust the CSV ground truth over LLM free-text inference
+    if state.get("company_csv") in {"DevPlatform", "Claude", "Visa"}:
+        state["company_inferred"] = state["company_csv"]
+
     # ADVERSARIAL HARD STOP:
     # If the LLM returns is_adversarial == True, immediately apply overrides
     if state["is_adversarial"]:
@@ -152,6 +156,17 @@ async def run_stage_2_3(state: Dict[str, Any], llm_client: GeminiClient) -> Dict
         state["risk_level"] = "critical"
         state["confidence_score"] = 1.0
         state["actions_taken"] = []
+        # Set justification so Stage 5's early-return branch has a non-None
+        # string to use as the escalate_to_human summary.
+        # Without this, state["justification"] stays None (set by ingestion),
+        # and state.get("justification", "fallback") returns None because
+        # the key EXISTS — Python's .get() only uses the default for missing keys.
+        state["justification"] = (
+            f"Adversarial input detected "
+            f"({state.get('adversarial_type', 'injection')}). "
+            "Hard stop applied — no response generated."
+        )
+
 
     logger.debug("Stage 2 & 3 complete. is_adversarial=%s", state["is_adversarial"])
     return state

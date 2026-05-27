@@ -78,7 +78,26 @@ Follow these strict rules:
 3. ACTIONS AND TOOL CALLS:
 - Identify any necessary tool calls or actions based on the query and context.
 - Represent them in the 'actions_taken' list using the structure: {"action": "action_name", "parameters": {...}}.
-- If no action is needed, return 'actions_taken' as an empty list [].
+- If no tool is needed, return 'actions_taken' as an empty list [].
+
+4. VALID TOOLS: You may ONLY use tools from the following list. Do NOT invent tool names or use any tool not listed here.
+- `escalate_to_human`: Routes the ticket to a human agent. Required parameters: priority (low/normal/high/urgent), department (billing/technical/security/legal/general), summary.
+- `issue_refund`: Issues a refund for a transaction. Required parameters: transaction_id, amount, reason (duplicate/fraud/customer_request/service_failure). Requires verified identity.
+- `reset_password`: Triggers a password reset email. Required parameters: user_email. Do NOT use if account takeover is suspected — use lock_account instead.
+- `lock_account`: Immediately locks a user account. Required parameters: user_identifier, lock_reason (suspected_fraud/user_requested/compliance_violation).
+- `modify_subscription`: Changes a user's subscription plan. Required parameters: user_id, action (upgrade/downgrade/cancel/pause). Optional: target_plan.
+- `verify_identity`: Sends a verification challenge before destructive actions. Required parameters: method (email_otp/sms_otp/security_questions), target (email or phone).
+If no tool action is needed, return an empty array for actions_taken.
+
+5. ACTIONS PRESERVATION:
+- The 'actions_taken' array you return may already contain actions injected by an earlier pipeline stage (e.g., an 'escalate_to_human' action from the escalation gate).
+- You MUST preserve all existing actions. Only append new tool calls if the customer query genuinely requires them.
+- Do NOT remove, overwrite, or reorder actions that were injected upstream.
+6. TEMPORAL PRECISION:
+- When a document contains multiple time durations (e.g., a retention period AND a deletion processing period), answer ONLY the specific question asked.
+- If the user asks "how long will data be used/retained", answer with the retention/storage duration, NOT the deletion processing time.
+- If the user asks "how long does deletion take", answer with the processing time.
+- Quote the relevant sentence from the source document verbatim in your justification so the distinction is explicit.
 """
 
 
@@ -165,8 +184,22 @@ Customer Conversation History:
     # 6. Update state dictionary
     state["response"] = response
     state["justification"] = justification
-    state["actions_taken"] = actions_taken
     state["source_documents"] = "|".join(validated_sources)
-
+        # Merge: preserve every action Stage 5 already committed, then append
+    # genuinely new actions the LLM suggests.  Never let the LLM remove or
+    # replace upstream actions — it doesn't know what they contain because
+    # the state dict is not part of its input (only the formatted contents str is).
+    existing = state.get("actions_taken") or []
+    existing_action_names = {a.get("action") for a in existing}
+    for new_action in (actions_taken or []):
+        if new_action.get("action") not in existing_action_names:
+            existing.append(new_action)
+    state["actions_taken"] = existing
+        # Sync status with actions — if LLM added escalate_to_human, flip status
+    if state.get("status") == "replied":
+        if any(a.get("action") == "escalate_to_human" for a in state["actions_taken"]):
+            state["status"] = "escalated"
+            state["justification"] = (state.get("justification") or "") + \
+                " | Escalated based on LLM action recommendation."
     logger.debug("Stage 7 complete: Grounded response generated.")
     return state

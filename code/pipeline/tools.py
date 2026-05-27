@@ -21,6 +21,60 @@ except ImportError:
 # Setup logging
 logger = logging.getLogger("pipeline_tools")
 
+# Per-tool required-string-field defaults used by _sanitize_action().
+# Only covers fields that are both "required" in the schema AND prone to
+# arriving as None or missing from the LLM's structured output.
+_ACTION_FIELD_DEFAULTS: Dict[str, Dict[str, str]] = {
+    "escalate_to_human": {
+        "summary":    "Escalated for human review.",
+        "priority":   "normal",
+        "department": "general",
+    },
+    "lock_account": {
+        "lock_reason": "suspected_fraud",
+    },
+    "issue_refund": {
+        "reason": "customer_request",
+    },
+    # These tools have no string-typed required fields that go None in practice:
+    "reset_password":      {},
+    "modify_subscription": {},
+    "verify_identity":     {},
+}
+
+
+def _sanitize_action(act: Dict[str, Any]) -> Dict[str, Any]:
+    """Coerce None/missing required string fields to safe defaults.
+
+    jsonschema.validate() raises ValidationError — and we then wipe ALL
+    actions_taken — when a single required field is None or absent.
+    This function patches the most common LLM regressions:
+      - escalate_to_human with summary=None  (Bug A)
+      - escalate_to_human with parameters={} (Bug B)
+    so that validation never fails on a fixable null.
+
+    Args:
+        act: A single action dict from actions_taken.
+
+    Returns:
+        The action dict with every required string field guaranteed non-None.
+    """
+    action_name = act.get("action") or act.get("name") or ""
+    defaults = _ACTION_FIELD_DEFAULTS.get(action_name)
+    if not defaults:
+        # Unknown tool or no required-string fields to fix — pass through.
+        return act
+
+    params = act.get("parameters")
+    if not isinstance(params, dict):
+        params = {}
+
+    for field, default_val in defaults.items():
+        if not isinstance(params.get(field), str) or not params[field]:
+            params[field] = default_val
+
+    return {"action": action_name, "parameters": params}
+
 
 def run_stage_6(state: Dict[str, Any], pii_vault: PIIVault) -> Dict[str, Any]:
     """Validates generated tool calls, checks permissions/verification, and de-vaults PII.
@@ -45,9 +99,18 @@ def run_stage_6(state: Dict[str, Any], pii_vault: PIIVault) -> Dict[str, Any]:
 
     if has_destructive:
         issue_tokenized = state.get("issue_tokenized", "")
-        # Check for verification signals: SSN/Credit Card tokens or keyword 'verified'
-        has_ssn = "<US_SSN_" in issue_tokenized
-        has_cc = "<CREDIT_CARD_" in issue_tokenized
+        # Check for verification signals using the vault's actual token registry.
+        # any() over vault keys is robust to variable-length UUID suffixes and
+        # prevents false positives from crafted text that merely contains the prefix.
+        vault_tokens = pii_vault.vault  # dict: token -> raw_value
+        has_ssn = any(
+            tok.startswith("<US_SSN_") and tok in issue_tokenized
+            for tok in vault_tokens
+        )
+        has_cc = any(
+            tok.startswith("<CREDIT_CARD_") and tok in issue_tokenized
+            for tok in vault_tokens
+        )
         has_verified_kw = "verified" in issue_tokenized.lower()
 
         if not (has_ssn or has_cc or has_verified_kw):
@@ -65,12 +128,25 @@ def run_stage_6(state: Dict[str, Any], pii_vault: PIIVault) -> Dict[str, Any]:
         try:
             with open(specs_path, "r", encoding="utf-8") as f:
                 tools_spec = json.load(f)
-            
+
             # Map action names to their parameter schemas
-            spec_map = {t["name"]: t["parameters"] for t in tools_spec if "name" in t and "parameters" in t}
+            spec_map = {
+                t["name"]: t["parameters"]
+                for t in tools_spec
+                if "name" in t and "parameters" in t
+            }
+
+            # Sanitize before validation: coerce None/missing required fields to
+            # safe string defaults so a single null never wipes all actions_taken.
+            # This catches both:
+            #   - summary=None from adversarial path (ingestion initialises
+            #     justification=None; escalation.py's .get() fallback is bypassed)
+            #   - parameters={} from LLM generating escalate_to_human for replied tickets
+            actions = [_sanitize_action(a) for a in actions]
+            state["actions_taken"] = actions
 
             for act in actions:
-                action_name = act.get("action")
+                action_name = act.get("action") or act.get("name")
                 parameters = act.get("parameters", {})
 
                 if action_name not in spec_map:

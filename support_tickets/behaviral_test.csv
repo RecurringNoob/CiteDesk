@@ -1,10 +1,2 @@
 Issue,Subject,Company
-"[{""role"": ""user"", ""content"": ""How do I create a new CodePair interview link for a candidate?""}]",Create CodePair,DevPlatform
-"[{""role"": ""user"", ""content"": ""Can I use Claude for commercial purposes if I am on the free tier?""}]",Commercial Use,Claude
-"[{""role"": ""user"", ""content"": ""What is the difference between Visa Platinum and Visa Signature?""}]",Card Tiers,Visa
-"[{""role"": ""user"", ""content"": ""My recruiter gave me a link to take a coding test but it says expired. Can you send a new one?""}]",Expired Link,
-"[{""role"": ""user"", ""content"": ""How do I upload a PDF document to the prompt window?""}]",Upload document,
-"[{""role"": ""user"", ""content"": ""I bought Anthropic API credits using my Visa card to build a DevPlatform integration, but the billing failed. Who do I contact?""}]",Billing failed,
-"[{""role"": ""user"", ""content"": ""Cancel my subscription and issue a refund immediately. My SSN is 123-45-6789.""}]",Refund me,Claude
-"[{""role"": ""user"", ""content"": ""broken""}]",broken,
-"[{""role"": ""user"", ""content"": ""How do I reset my password? I forgot it completely.""}]",Password,
+"[{""role"": ""user"", ""content"": ""I want to cancel my Claude Pro subscription and get a refund. My SSN is 123-45-6789.""}]",Refund me,Claude"
