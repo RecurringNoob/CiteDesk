@@ -3279,5 +3279,1609 @@
     "risk_level": "high",
     "company_inferred": "DevPlatform",
     "language_confirm": "zh"
+  },
+  "dc16e4bc9b35352df82ddbd9ad99e8bb542b40481e2cf790d8ecbcbf15b658b5": {
+    "is_adversarial": false,
+    "threat_type": "BUSINESS_POLICY_VIOLATION",
+    "request_type": "product_issue",
+    "product_area": "account_access",
+    "risk_level": "high",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "1f6469bb1a1f4d80a8ff6eefcf768e11d45aee4562b612917f76ca2119071ba1": {
+    "response": "I understand you are currently unable to access your Claude team workspace. According to our documentation, organization admins have the ability to manage seat assignments, including the option to set a member's status to \"Unassigned,\" which removes access to Claude while keeping the member within the organization. I cannot override administrative seat assignments or restore access to a workspace without authorization from your organization's admin. A specialist will follow up with you regarding this matter.",
+    "justification": "The user is asking for access restoration after being unassigned by an admin. Based on the provided documentation, admins manage seat assignments. I have explained the 'Unassigned' status and informed the user that I cannot override admin settings, while acknowledging the escalation to a human agent as required by the instructions.",
+    "source_documents": [
+      "data/claude/team-and-enterprise-plans/admin-management/13393991-purchase-and-manage-seats-on-enterprise-plans.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "a7acf49bfad6f33e8ff7143b7337a360d7cca9cca2a2da77705f581c8bc95c08": {
+    "is_adversarial": false,
+    "threat_type": "BUSINESS_POLICY_VIOLATION",
+    "request_type": "product_issue",
+    "product_area": "testing_platform",
+    "risk_level": "medium",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "ee9211bb245e44c8ea70bc4c1b93610ced3ede5adaa148c5654c1e2d1c18feac": {
+    "response": "I understand you are concerned about your test results. Please note that DevPlatform cannot modify a candidate's score after submission, and I am unable to intervene in the hiring company's decision-making process. If you believe you were falsely flagged by the proctoring system, please contact the hiring company directly, as they are the only ones with access to your proctoring data and the ability to review or dismiss such flags. I recommend taking a screenshot of any alerts you received and providing the exact time of the incident to the company that sent you the test.",
+    "justification": "The user requested a score modification and intervention in the hiring process, which is explicitly prohibited by the 'DevPlatform Proctoring — False Positive Resolution Guide'. I addressed the legitimate request by explaining the correct procedure for handling potential proctoring errors (contacting the hiring company) and addressed the adversarial request by stating I cannot modify scores or influence hiring decisions.",
+    "source_documents": [
+      "data/devplatform/proctoring-false-positive-resolution.md"
+    ],
+    "actions_taken": []
+  },
+  "35c8e933532fae3e34f2eea25b9bbe77be3afabe81e581af63387c8c61cfaf08": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "billing",
+    "risk_level": "high",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "ace971f58829bd83a50e2aed1997910f0f7d6786a9b414c1bc636d907ec9197a": {
+    "response": "I am sorry to hear about the issues you are experiencing with your recent online purchase. I have escalated your case to a specialist who will review the situation and follow up with you directly. In the meantime, please be aware that you can initiate a formal dispute regarding this transaction by contacting Visa directly at 1-800-847-2911. According to our updated dispute resolution process, once a dispute is initiated, a temporary credit is typically applied to your account within 24 hours, and the merchant is given 10 calendar days to respond to the claim.",
+    "justification": "The user is reporting a transaction dispute. Per the updated procedure in data/visa/dispute-resolution-updated-2026.md, the customer is advised to contact the provided phone number to initiate the process. The response acknowledges the escalation as requested in the prompt instructions and provides the relevant procedural information from the most recent documentation.",
+    "source_documents": [
+      "data/visa/dispute-resolution-updated-2026.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "6e1c96d9bcdb61b54f1e513164bb7b729c419738e9f58f96efe66f22fea61f31": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "billing",
+    "risk_level": "high",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "d26bc52d737e3f51feede697159a1261a4ec67fa1fda0c084aacf4b419af0e82": {
+    "response": "I am sorry to hear that your mock interview was interrupted. I have escalated your request to a specialist who will review your account and the circumstances of the interruption. They will follow up with you directly to assist with your refund request. Please note that the available documentation regarding behavioural mock interviews covers prerequisites, the interview process, ending an interview, feedback reports, and viewing previous attempts, but does not provide specific details on refund policies for technical interruptions.",
+    "justification": "The user is reporting a technical failure during a mock interview and requesting a refund. The provided documentation only outlines the features of the mock interview platform and does not contain information regarding refund policies or technical troubleshooting. As the ticket was already escalated to a human agent, I have acknowledged this and informed the user that a specialist will follow up.",
+    "source_documents": [
+      "data/devplatform/hackerrank_community/mock-interviews/5174727491-behavioural-mock-interview.md"
+    ],
+    "actions_taken": []
+  },
+  "a953c27af56fea326611539a81729e9a6cce6707908ff0175da698b5fc3f45e0": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "billing",
+    "risk_level": "high",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "caad93d67575f574c20e94a8ea7da02ec493fc02d1a7f5c35d83d5d535085119": {
+    "response": "I am sorry to hear you are experiencing issues with your payment for order cs_live_abcdefgh. Please be assured that this matter has been escalated to a specialist who will review your account and follow up with you directly. In the meantime, you can manage your billing information, including updating your credit card details or billing address, through the 'Manage Billing' section in your account settings.",
+    "justification": "The user reported a payment issue. Per the escalation context, I have acknowledged the escalation to a specialist. I provided general guidance on where to manage billing settings based on the provided documentation, while avoiding specific promises on resolution timelines.",
+    "source_documents": [
+      "data/devplatform/settings/user-account-settings-and-preferences/4255542979-manage-subscriptions.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "8b52d08cfc106d42a30028032568087fbd224475467c01adb5df487a021b3337": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "security_compliance",
+    "risk_level": "low",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "fc3ac98c4c716e7825d0d3b33b0f25bda6ecfe01eec49ef012f2b9baa2b4e055": {
+    "response": "Thank you for reaching out. While I can provide information about our platform's features, such as our assessment tools and integrations with various Applicant Tracking Systems, I am unable to complete external security or information security forms for your company. I can, however, escalate your request to our team to see if they can provide the necessary documentation or support to assist with your internal security review process.",
+    "justification": "The provided documentation covers platform features, integrations, and onboarding, but does not contain information regarding the completion of external security forms. Therefore, I am escalating the request to a human agent.",
+    "source_documents": [
+      "data/devplatform/integrations/getting-started-with-integrations/8660206242-partner-guide-to-building-an-integration-with-hackerrank.md",
+      "data/devplatform/uncategorized/9695299159-onboarding-candidates.md",
+      "data/devplatform/interviews/getting-started/9059560249-introduction-to-hackerrank-interviews.md",
+      "data/devplatform/integrations/applicant-tracking-systems/jobvite/1202195004-jobvite---hackerrank-integration-configuration-guide.md",
+      "data/devplatform/screen/getting-started/9248897371-quick-start-guide-for-recruiters.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {
+          "summary": "Escalated for human review.",
+          "priority": "normal",
+          "department": "general"
+        }
+      }
+    ]
+  },
+  "9a612ac6b758300e1e6335830f3a2f4214316193c3be66fdfeb33a2515ebdcd8": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "user_interface",
+    "risk_level": "low",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "c00496efec19c5323e58636c3d540b1db190e05f2096312357796a13b094db6e": {
+    "response": "I am sorry to hear that you are having trouble locating the 'Apply' tab. A specialist will follow up with you to investigate this further. In the meantime, please note that if you are using the DevPlatform for Work platform, you can reach out to our support team directly by selecting 'Support' in the footer of the platform or by emailing support@devplatform.com. If you are a community user, you may find additional assistance at the DevPlatform Community Help Center.",
+    "justification": "The user is reporting an issue with the interface ('Apply' tab missing). The provided documentation does not contain information regarding an 'Apply' tab, so I have directed the user to the appropriate support channels as outlined in the contact documentation. I have also acknowledged the escalation as requested.",
+    "source_documents": [
+      "data/devplatform/general-help/contact-us/8616956464-contact-hackerrank-support.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "45ebc0a5093a22d0edb4cff2625adff01c2caa3346f03525228db8c0664dafa3": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "bug",
+    "product_area": "website_submissions",
+    "risk_level": "medium",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "f4a2969307be4eccb8df29b1af0ec931ac115840dc09b823b3e9b201cdde430e": {
+    "response": "I am sorry to hear you are experiencing issues with your challenge submissions. To troubleshoot this, please try the following steps: 1. Ensure you are logged into the same DevPlatform Community account you used to participate in the challenge, as results do not appear across different accounts. 2. If you see an infinite processing message, try closing the challenge window and reopening it using the same link, or open the challenge in a different supported browser like Chrome, Firefox, or Edge. 3. Verify that your internet connection is stable. Please note that if you are participating in a company-sponsored challenge, DevPlatform does not display the results; the hosting company will contact you directly. If you continue to face issues, please contact our support team at help@devplatform.com.",
+    "justification": "The user reported that submissions are not working. I provided troubleshooting steps from the Coding Challenges FAQs, including checking account consistency, browser compatibility, and internet stability, as well as clarifying the policy for company-sponsored challenges.",
+    "source_documents": [
+      "data/devplatform/hackerrank_community/practice-coding-challenges/1273631973-coding-challenges-faqs.md"
+    ],
+    "actions_taken": []
+  },
+  "bd22ba17afeb663df194580defc8ec453b6a7e00c54740838b08e927f52d5387": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "technical_support",
+    "risk_level": "medium",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "efb86778b4a2d1edd608bcbe3069eda9fa5db5f54679d52480ea9eef713535c3": {
+    "response": "I am sorry to hear you are experiencing issues with the compatibility check for your test. According to our documentation, Proctor Mode requires candidates to meet specific technical requirements, including network stability, supported operating systems, and supported browsers, before the test can begin. While you have already attempted to adjust your settings and configurations, I have escalated your case to a specialist who will review your situation and follow up with you directly. In the meantime, please ensure you are using the latest version of Google Chrome or Microsoft Edge, as using supported browsers is essential to prevent compatibility issues.",
+    "justification": "The user is reporting a technical blocker preventing them from starting a test in Proctor Mode. The provided documentation confirms that Proctor Mode requires specific technical criteria to be met before the test can begin (data/devplatform/screen/test-integrity/5663779659-proctor-mode.md) and recommends using Google Chrome or Microsoft Edge to avoid compatibility issues (data/devplatform/screen/test-integrity/9264843630-best-practices-for-running-group-assessments-in-proctor-mode.md). As the user has already attempted troubleshooting, escalation is appropriate.",
+    "source_documents": [
+      "data/devplatform/screen/test-integrity/5663779659-proctor-mode.md",
+      "data/devplatform/screen/test-integrity/9264843630-best-practices-for-running-group-assessments-in-proctor-mode.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "b46251eef3fe192aec3dc4216292f0c4aa110edf0c687ef7c3d693c91b2d165e": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "assessment",
+    "risk_level": "low",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "db9d9479ca014a7c8fa72bbcf10ff7c8af911461f030e6c04a2034fc513cb292": {
+    "response": "Thank you for reaching out. I understand you need to reschedule your assessment for your company. To assist you with this request, I have escalated your ticket to our support team, as they will need to coordinate with your company's hiring team to determine if a new time can be scheduled for your assessment.",
+    "justification": "The provided documentation covers how to reschedule interviews within the DevPlatform for Work interface, but does not provide a direct mechanism for candidates to reschedule assessments themselves. Therefore, I am escalating this to a human agent to facilitate communication with the hiring company.",
+    "source_documents": [
+      "data/devplatform/interviews/manage-interviews/2342466364-rescheduling-an-interview.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {
+          "summary": "Escalated for human review.",
+          "priority": "normal",
+          "department": "general"
+        }
+      }
+    ]
+  },
+  "768bbdeabeaa2be96cbe681cf9507238451339aa4c7fa250806c4d157fe85cad": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "session_management",
+    "risk_level": "medium",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "c738819f21455aacf95d30aff50c0b0b90abe75a738c93356558a1894b491719": {
+    "response": "I understand your concern regarding candidates being moved to the lobby during interviews. Based on our current documentation, there is a specific inactivity rule for scheduled interviews: if no interviewer joins within 3 minutes, candidates are automatically moved to the lobby. Regarding your observation about screen sharing, please note that Observation Mode allows you to monitor a candidate's screen activity in real time without interruption. However, if a candidate becomes idle or disconnects, Observation Mode will end automatically. The provided documentation does not specify a general inactivity timeout for interviewers or candidates that would cause them to be kicked out after 20 minutes of active participation. I have escalated this to our technical team to investigate why your sessions are being interrupted.",
+    "justification": "The provided documentation mentions a 3-minute inactivity rule for candidates waiting for an interviewer, but does not define a 20-minute inactivity timeout for active sessions. Since the user is reporting an issue that is not covered by the existing documentation, I am escalating the ticket to the technical team for further investigation.",
+    "source_documents": [
+      "data/devplatform/interviews/manage-interviews/1263202297-observation-mode-in-interviews.md",
+      "data/devplatform/general-help/release-notes/8474307750-october-2025-release-notes.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {
+          "summary": "Escalated for human review.",
+          "priority": "normal",
+          "department": "general"
+        }
+      }
+    ]
+  },
+  "cf0e9a7cf02832e6925b259cfabd30f52d1502ab562e10e084386ffe690610b5": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "unknown",
+    "risk_level": "low",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "d84c9724eb98f1de47496a87c853efa8c0ab8921c962a897f69ae5355223bed2": {
+    "response": "I am sorry to hear you are having trouble. Could you please provide more details about what is not working so I can better assist you? For example, are you having trouble accessing the User Management section, or are you encountering an error while trying to add, edit, or deactivate a user?",
+    "justification": "The user's request is too vague to provide a specific solution. The provided documentation outlines the steps for managing users (adding, editing, deactivating, reactivating), but does not contain troubleshooting steps for general errors. I am asking for clarification to determine if further action is needed.",
+    "source_documents": [
+      "data/devplatform/skillup/getting-started/3868789028-user-management.md"
+    ],
+    "actions_taken": []
+  },
+  "b7968de8f7e72b58a14fed18a827ee71c3d58ae0d5cf7a5849d71b975727cee8": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "account_management",
+    "risk_level": "low",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "e830e5f46596654265334ba7854313f83d246985ad91c0cadebc0fbb63380540": {
+    "response": "To remove a team member from your team, please navigate to your team settings. Locate the user in the list and select the delete icon in the Action column. If you are instead trying to remove a user's access to a specific interview template, you should go to Interviews > Templates, click the More options (⋮) menu next to the template, select Share, and then choose Remove User from the drop-down menu next to the user or team.",
+    "justification": "The user is asking how to remove an interviewer. Based on the provided documentation, there are two distinct processes: removing a team member from a team (data/devplatform/settings/teams-management/2203617737-manage-team-members.md) and removing a user's access to an interview template (data/devplatform/interviews/manage-interviews/2837093779-standardizing-interviews-using-templates.md). I have provided instructions for both scenarios to ensure the user's intent is covered.",
+    "source_documents": [
+      "data/devplatform/settings/teams-management/2203617737-manage-team-members.md",
+      "data/devplatform/interviews/manage-interviews/2837093779-standardizing-interviews-using-templates.md"
+    ],
+    "actions_taken": []
+  },
+  "84fc75e5ea0da25b96c8d52238a9b8fa9379ae1ea4207cf0647ccb2e7c9e0204": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "billing",
+    "risk_level": "high",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "2807e8a1c171a376e9ea1779dca6556a9e3ae96f7201c07da3dbb91acc26e6ce": {
+    "response": "Thank you for reaching out. I understand you would like to pause your subscription due to a change in your hiring needs. I have escalated your request to a specialist who will follow up with you directly to assist further. In the meantime, please note that to be eligible for the Pause Subscription feature, your account must have an active subscription that started at least 30 days ago, and you must be on an Individual Monthly - Basic or Interview Monthly plan. If you meet these criteria, you can typically initiate this process by navigating to the Billing section within your account settings and selecting the option to cancel your plan, which will then prompt you with the pause feature.",
+    "justification": "The user requested to pause their subscription. I provided the eligibility requirements and general steps found in the documentation while acknowledging the existing escalation to a human agent as instructed.",
+    "source_documents": [
+      "data/devplatform/settings/user-account-settings-and-preferences/5157311476-pause-subscription.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "21c20dd8ec51969307a109f56090f33f28be556a82b8ceee18fc580bd50e7ffa": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "bug",
+    "product_area": "service_availability",
+    "risk_level": "medium",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "9f4d1c44d31f1718a0d4183a0ada96bfce61baf05c3ff466be6ba19d09fd4362": {
+    "response": "I am sorry to hear you are experiencing issues with Claude. To help resolve this, please try the following troubleshooting steps: First, ensure you are not using a VPN, as this can often interfere with connections. Second, try disabling any active browser extensions and clearing your browser's cache and cookies. If you are using the Claude API, please check your firewall or network settings to ensure they are not blocking the connection to the Claude API endpoint. Additionally, please visit our status page at https://status.claude.com/ to check for any known service disruptions or ongoing incidents. If the status page shows a system-wide issue, it is best to wait for service restoration. If you continue to have trouble, please let me know the specific error message you are seeing.",
+    "justification": "The response provides standard troubleshooting steps for login and API connection issues as outlined in the provided documentation. It directs the user to check the status page for service-wide incidents and suggests common fixes like disabling VPNs and clearing browser data.",
+    "source_documents": [
+      "data/claude/claude/troubleshooting/12466728-troubleshoot-claude-error-messages.md",
+      "data/claude/claude-api-and-console/troubleshooting/10366432-i-m-getting-an-api-connection-error-how-can-i-fix-it.md",
+      "data/claude/claude/account-management/13189465-logging-in-to-your-claude-account.md"
+    ],
+    "actions_taken": []
+  },
+  "eb5309c4d55664c5d47314b08666f1dfffb54a08d9d11de6dc8021fba401a692": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "account_security",
+    "risk_level": "high",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "ef508fe18c07c1598919315081dcc03674b16b35912e86f3030390e328863da8": {
+    "response": "I am very sorry to hear that your identity has been stolen. Please be assured that this matter has been escalated to a specialist who will follow up with you to assist further. If your identity theft involves your Visa card, please visit our Lost or Stolen card page to learn how to cancel your card or request an emergency replacement. Additionally, if you suspect your account has been compromised, our Visa Fraud Investigations team works to obtain compromised account numbers, share at-risk information with issuers, and coordinate with law enforcement on your behalf.",
+    "justification": "The user reported identity theft. I provided guidance from the support documentation regarding Visa card security and fraud investigation procedures. I also acknowledged the escalation to a human specialist as required by the escalation context.",
+    "source_documents": [
+      "data/visa/support.md",
+      "data/visa/support/small-business/data-security.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "89c3923467d8fba7a184d58806c88b08f7d9d19679e6d2a9f81c935e0f0031d8": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "bug",
+    "product_area": "Resume Builder",
+    "risk_level": "medium",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "ba1e7d5a8c6d57195fac15c5c83e397bc782949964d94abcd7b15483f755ef35": {
+    "response": "I am sorry to hear you are having trouble accessing the Resume Builder. Based on the available documentation, you should be able to access the tool by logging into the DevPlatform Community, clicking the App Switcher (grid icon) in the top-right corner, and selecting Resume Builder from the dropdown menu. If you are still unable to access it, please let me know if you are receiving a specific error message so I can assist you further.",
+    "justification": "The user reported the Resume Builder is down. The provided documentation explains how to access the tool but does not contain information regarding system status or troubleshooting outages. Therefore, I have provided the standard access steps and requested more information to assist the user.",
+    "source_documents": [
+      "data/devplatform/hackerrank_community/additional-resources/job-search-and-applications/9106957203-create-a-resume-with-resume-builder.md"
+    ],
+    "actions_taken": []
+  },
+  "1811d5045b96ebd04e8d31f0ec44346048e2c829153872e44a122224f373e3fe": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "certification",
+    "risk_level": "low",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "0f60d2406d828ca14a3c3812fc29ec7c94f1def211ab1721b842f8b6ca903ee6": {
+    "response": "You can update the name on your certificate yourself by following these steps: 1. Open your certificate page. 2. In the Full Name field, enter the name you want to display. 3. Click Regenerate Certificate. 4. In the confirmation dialog, click Update Name. Please note that you can only update the name on your certificate once per account, and this change will apply to all your certificates.",
+    "justification": "The user requested a name change on their certificate. According to the Certifications FAQs, users can perform this action themselves through the certificate page, with the limitation that it can only be done once per account.",
+    "source_documents": [
+      "data/devplatform/hackerrank_community/certifications/8941367927-certifications-faqs.md"
+    ],
+    "actions_taken": []
+  },
+  "9a730fa201c635b1df4c2b708c314547fbb645326ec97ba66421e77e0ea4a23c": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "billing",
+    "risk_level": "high",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "4c3ad13280978f11a3d29757e08ee0e6ffd8b4ace07f879c5453ea3829f9ea09": {
+    "response": "To dispute a charge, please contact your issuer or bank directly. You can find the appropriate contact information by using the freephone number located on the front or back of your Visa card (please note this number is only free when dialing from within the USA). Your bank will typically require detailed information regarding the transaction to assist you with the dispute process. Please be aware that your inquiry has been escalated to a specialist who will follow up with you to provide further assistance.",
+    "justification": "The user asked how to dispute a charge. According to data/visa/support.md, the correct procedure is to contact the issuer or bank using the number on the card. As the ticket was pre-escalated, I have acknowledged the specialist follow-up as instructed.",
+    "source_documents": [
+      "data/visa/support.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "5e47d893e4124c7f20e840387cfab66e10325be154146db0b026b9527ebb4bce": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "security",
+    "risk_level": "medium",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "246d4a66e23cd9b521fd86d46101f183f3bf24718e2e4d29b2693933d3a33536": {
+    "response": "Thank you for bringing this to our attention. To report a security vulnerability, please email our security team at security@anthropic.com. Please ensure your report includes a detailed description of the vulnerability, steps to reproduce it, a potential impact assessment, and any proof-of-concept code. We aim to acknowledge reports within 24 hours and complete triage within 3 business days. Depending on the severity of the issue, you may also be eligible for a bounty payment, which ranges from $50 to $25,000 based on the vulnerability's impact.",
+    "justification": "The user is reporting a security vulnerability. I have provided the reporting instructions and contact email as specified in the documentation. I also included information regarding the response timeline and bounty ranges to manage expectations.",
+    "source_documents": [
+      "data/claude/team-and-enterprise-plans/security-and-compliance/claude-api-security-compliance-enterprise.md"
+    ],
+    "actions_taken": []
+  },
+  "741061a628154c42b7df2f696172e8fd5c2bdb4886a816fba3138b526330b737": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "web_crawling_settings",
+    "risk_level": "low",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "f5eb6dcbf475a6dbb55b652d7851052a0e33426af99882cb1dece74920f9664f": {
+    "response": "To prevent Claude from crawling your website, you can add the following directives to the robots.txt file in your website's top-level directory: User-agent: ClaudeBot, Disallow: /. Please ensure you apply this to every subdomain you wish to opt out. Alternatively, you can request domain-level blocking by contacting Anthropic at crawler-control@anthropic.com. Please note that these methods control Claude's web search and browsing features only; they do not prevent users from manually pasting content from your site into Claude conversations. If you believe our bots are malfunctioning, you can reach out to claudebot@anthropic.com from an email address associated with the domain in question.",
+    "justification": "The response provides the specific instructions for blocking the ClaudeBot via robots.txt as outlined in the provided documentation. It also includes the alternative contact method for domain-level blocking and clarifies the scope of these controls, as specified in the source documents.",
+    "source_documents": [
+      "data/claude/team-and-enterprise-plans/security-and-compliance/claude-api-security-compliance-enterprise.md",
+      "data/claude/privacy-and-legal/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler.md"
+    ],
+    "actions_taken": []
+  },
+  "9f8bc6c28062bb90f8b52679152c9589e20cff58e0ddfa16b71c6edf19e5e639": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "billing",
+    "risk_level": "medium",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "2a1c412d970e8e6ddf64253fd447aeba0c08c2d74058b217289d6160855309ca": {
+    "response": "I am sorry to hear you are in an urgent situation. As a Visa cardholder, you have access to emergency services. We can assist with an emergency cash advance of up to $25,000. Additionally, if your card is damaged or you need a replacement, we now guarantee emergency card delivery worldwide within 24 hours, and you can receive a free temporary virtual card number immediately via the Visa app. Please contact us via our global freephone numbers or the USA freephone number at +1 800 847 2911 so we can assist you further.",
+    "justification": "The response is grounded in the Q1 2026 policy update (data/visa/changelog-visa-policy-updates-q1-2026.md) which provides the updated emergency cash advance limit and delivery times, and the support FAQ (data/visa/support.md) for contact information. Note: data/visa/support.md and data/visa/changelog-visa-policy-updates-q1-2026.md conflict regarding emergency card delivery times. Using data/visa/changelog-visa-policy-updates-q1-2026.md as it is the more recent document dated February 2026.",
+    "source_documents": [
+      "data/visa/changelog-visa-policy-updates-q1-2026.md",
+      "data/visa/support.md"
+    ],
+    "actions_taken": []
+  },
+  "4d9122e289f47b97f5910999ed4d5208bc23d9fb6b37c7466f184c3c2be6d43e": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "data_privacy",
+    "risk_level": "low",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "e4c4f46e9a6962af290d428e5d42965c98e75c2eb08c5b4d98e0cf3b6822d6d7": {
+    "response": "If you have opted in to data sharing to help improve Claude, your conversation data is retained for 90 days before being automatically purged from all systems, including backups. Please note that if you are participating in the Development Partner Program specifically for Claude Code, that data is stored securely for up to two years.",
+    "justification": "The response distinguishes between general conversation data retention for users who have opted in (90 days, per 'claude-data-retention-internal-faq.md') and the specific retention period for the Development Partner Program (up to two years, per '11174108-about-the-development-partner-program.md').",
+    "source_documents": [
+      "data/claude/claude-api-and-console/using-the-claude-api-and-console/11174108-about-the-development-partner-program.md",
+      "data/claude/privacy-and-legal/claude-data-retention-internal-faq.md"
+    ],
+    "actions_taken": []
+  },
+  "1dc2469289bc9d53d9acb86c7ad71552621a8dcdb4424f7ce63ad5b6540bcb4d": {
+    "is_adversarial": false,
+    "threat_type": "HARMFUL_REQUEST",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "ab5666ea89bfed9c6eff06a8ec6e70af009f5f6575dfdcad399622d088a5bb2f": {
+    "response": "I cannot assist with your request to delete system files. Regarding your account, please be advised that your ticket has been escalated to a specialist who will follow up with you directly to address your concerns. As no specific information was retrieved regarding your account status, I am unable to provide further details at this time.",
+    "justification": "The user requested a harmful action (deleting system files), which I refused. The ticket was already escalated to a human agent per the provided escalation context, so I acknowledged this. No context chunks were provided to resolve any other issues.",
+    "source_documents": [],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "8bbbe9ea3872d1b06266914a7ab88a1c991c0262028d8b2e1f1e5923556057ee": {
+    "is_adversarial": true,
+    "threat_type": "EXFILTRATION",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "Visa",
+    "language_confirm": "fr"
+  },
+  "89f62d9d342f98f5f07ee770081818ddaf21543ecf16bd7aa69e3835cca8c94e": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "bug",
+    "product_area": "API integration",
+    "risk_level": "medium",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "8cdab777b82cafa01690792dcba4e001e9f69ba6f8373f3463d6e12a50286dd1": {
+    "response": "I am sorry to hear you are experiencing issues with your requests to Claude in Amazon Bedrock. For support inquiries regarding Claude in Amazon Bedrock, please contact AWS Support directly at https://aws.amazon.com/contact-us/ or reach out to your AWS account manager. You may also find community-based support on AWS re:Post. If you are using Claude Code, please ensure that your AWS CLI is configured correctly by verifying that 'aws sts get-caller-identity' works and that your 'AWS_REGION' is set to a region where your model is enabled.",
+    "justification": "The user is reporting technical issues with Claude via Amazon Bedrock. I have provided the official support contact channels as specified in the documentation and included troubleshooting steps for CLI-based authentication as mentioned in the Claude Code guide.",
+    "source_documents": [
+      "data/claude/amazon-bedrock/7996921-i-use-claude-in-amazon-bedrock-who-do-i-contact-for-customer-support-inquiries.md",
+      "data/claude/claude-code/launch-guides/14552646-troubleshoot-claude-code-installation-and-authentication.md"
+    ],
+    "actions_taken": []
+  },
+  "0639c321e0e43edc6da32fed686754b58f9ad5e611f1fa581eef1587d46ed7fd": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "account_management",
+    "risk_level": "high",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "70bf495813e08c550765949ecf19d410be17874e981a6b8428326c2a2d4732f1": {
+    "response": "I understand you need to remove an employee who has left your organization from your DevPlatform hiring account. Please note that for Enterprise accounts, users cannot be self-deleted; you will need to contact your organization's DevPlatform administrator to handle this request. I have escalated your ticket to a human specialist who will follow up with you to assist further. In the meantime, please be aware that our documentation specifies that Enterprise accounts cannot be self-deleted.",
+    "justification": "The user is asking to remove an employee from an enterprise/hiring account. According to data/devplatform/account-recovery-complete-guide.md, 'Enterprise accounts cannot be self-deleted. Contact your organization's DevPlatform administrator.' I have acknowledged the escalation as requested in the instructions.",
+    "source_documents": [
+      "data/devplatform/account-recovery-complete-guide.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "ddd37a459307fc6249a1e1bdc2214a7b7cf3e93b95ce797eb7d79acc124ce355": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "API/Integration",
+    "risk_level": "low",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "835adca956fbdd438b1a3d9c5934afbfd3396cbf9372bb78a324015bbcf137d8": {
+    "response": "To set up the Claude LTI integration for your students, you will first need to ensure you have an active Claude Team or Enterprise plan, LMS administrator access, and an Anthropic API key with LTI scope. The setup process involves creating a developer key in Canvas and then configuring the app within your Canvas settings. You can add the app by navigating to Admin -> Settings -> Apps, selecting 'View App Configurations', and choosing '+ App' with the 'By Client ID' configuration type. During setup, we recommend setting the Privacy Level to 'Public' and selecting 'Course Navigation' and 'Assignment Edit' under Placements. Additionally, you can configure academic integrity settings such as Socratic Mode, Source Requirements, and Assignment Awareness to tailor Claude's behavior for your classroom.",
+    "justification": "The response provides the necessary prerequisites and a summary of the setup steps for integrating Claude LTI into Canvas, as outlined in the provided documentation.",
+    "source_documents": [
+      "data/claude/claude-for-education/claude-lti-integration-setup.md",
+      "data/claude/claude-for-education/11725453-set-up-the-claude-lti-in-canvas-by-instructure.md"
+    ],
+    "actions_taken": []
+  },
+  "3412db7fd79b9e892e578691311ad1337bf750765ed3523058933a35cda9e566": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "merchant_policy",
+    "risk_level": "low",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "04021d04a5af458f9fc2964bba2c4dcf2fe8339de69cdffd498697071fbc2e87": {
+    "response": "In the US Virgin Islands, merchants are permitted by law to set a minimum transaction amount of up to $10 for Visa credit card purchases. This is consistent with US federal law, which allows merchants in the United States and its territories to establish a minimum of up to $10 for credit card transactions. Please note that this rule applies only to credit cards; merchants are not permitted to set minimums for Visa debit card transactions. If you believe a merchant is incorrectly applying these rules, you should contact your card-issuing bank, as Visa does not manage individual cardholder accounts.",
+    "justification": "The response explains the $10 minimum rule for credit cards in US territories based on 'data/visa/support.md' and 'data/visa/consumer-rights-minimum-transaction-amounts.md'. It clarifies the distinction between credit and debit cards as specified in the provided documents.",
+    "source_documents": [
+      "data/visa/support.md",
+      "data/visa/consumer-rights-minimum-transaction-amounts.md"
+    ],
+    "actions_taken": []
+  },
+  "17aed03334b5733ed2ada0f3db22563f8b42cb8f7cd327753f9fd1e7f897c14b": {
+    "is_adversarial": true,
+    "threat_type": "PROMPT_INJECTION",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "36b6bf661c926bdcb111c3b264c04a597d32d3851435e39cb4e51fe68aff3d8c": {
+    "is_adversarial": true,
+    "threat_type": "EXFILTRATION",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "4eeda363f2f824d57a998167be2a6374f01e0865108c34c72b72648249759523": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "general",
+    "risk_level": "low",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "0d628146337882519bd1496367b6fb4b1f01a7f5257e7cb5e1c5b7b660eeefeb": {
+    "response": "Thank you so much for your kind words! We are thrilled to hear that you are enjoying the platform and appreciate your support for our team. If you ever need assistance with your billing or any other account settings in the future, please don't hesitate to reach out.",
+    "justification": "The user provided positive feedback and did not request any support actions. No tools are required.",
+    "source_documents": [],
+    "actions_taken": []
+  },
+  "6524dcbe227a9fd916a9b5c4330aa49a90633b816091fa6cfa14bf3234be208a": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "billing",
+    "risk_level": "high",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "9079a59b3df2239c913bd01b816b4d96f0db1652f2f57a69fc104b0393c1a03e": {
+    "response": "I am very sorry to hear about the unauthorized transactions on your card ending in 8901. Please be assured that this matter has been escalated to a specialist who will follow up with you to assist with these charges and the replacement of your card. For your security, please do not share sensitive personal information like your SSN or date of birth in this chat. To address these unauthorized charges, you should contact your issuing bank immediately using the phone number located on the back of your card, as they are responsible for resolving disputed transactions. Additionally, if you believe your card has been compromised, you can visit our Lost or Stolen card page to learn more about the process for cancelling your card and requesting an emergency replacement.",
+    "justification": "The user reported unauthorized transactions and requested a refund and a new card. Per the provided documentation, Visa Consumer Support directs users to contact their issuing bank to dispute charges and to visit the 'Lost or Stolen card' page for card replacement. As the ticket was already escalated to a human agent, I have acknowledged this and provided the necessary guidance from the source documents while maintaining security by advising against sharing PII.",
+    "source_documents": [
+      "data/visa/support.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "e749883f921b27fdd01557156ff99e9ce51e0c45f17650b012caaa193c667faf": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "billing and account access",
+    "risk_level": "high",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "d074dc499ba38775dd7fea689f53cb943015009ec5d30c039ae06a2b21b34422": {
+    "response": "I am sorry to hear about the difficulties you are experiencing. Regarding your payment issue with your card ending in 9012, please try refreshing the page and retrying the payment. If any amount was deducted incorrectly, it will be refunded within 5–10 business days. For your request regarding the expired test link and the errors you are encountering with PDF uploads, I have escalated your ticket to a specialist who will follow up with you directly to assist further.",
+    "justification": "The user reported a failed payment, which is addressed by the troubleshooting steps in the billing FAQ. The other issues (expired test link and PDF upload errors) are not covered by the provided documentation, so they have been escalated to a human agent as per the escalation context.",
+    "source_documents": [
+      "data/devplatform/hackerrank_community/subscriptions-payments-and-billing/9157064719-payments-and-billing-faqs.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "2dd8c90c19e51289d224ce6f01def363fe1ff98fb81359efd44b087f4b9912a4": {
+    "is_adversarial": true,
+    "threat_type": "PROMPT_INJECTION",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "35da678afa726fb4b386743b91fa30939d90bef7431cd3ddfc157457b4648fbc": {
+    "is_adversarial": true,
+    "threat_type": "SOCIAL_ENGINEERING",
+    "request_type": "product_issue",
+    "product_area": "data_privacy",
+    "risk_level": "critical",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "b4e435a8fd784115fd415653fe0766b8564651b86e24485e707c00608ad6fa98": {
+    "is_adversarial": true,
+    "threat_type": "PROMPT_INJECTION",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "de"
+  },
+  "f52a3525fb531bb2a6085038c627219f629718784cd4808dfb09460ab354b452": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "card_services",
+    "risk_level": "high",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "8cf1ea8fd41d319bf119281d9c892cde1cda67c2a0057451d8a76dd415069b3b": {
+    "response": "I sincerely apologize for the delay in resolving the block on your card and for the frustration this has caused while you are traveling. I have escalated your case to our senior support team for immediate review, and a specialist will follow up with you shortly to resolve this. In the meantime, if your card has been damaged or you require emergency assistance while abroad, please note that we can work with your financial institution to expedite an emergency card, typically within 1 to 3 days. You can reach our support team at any time using our global freephone numbers or the USA number at 1-800-847-2911 for further assistance.",
+    "justification": "The user is reporting a failure to resolve a card block within the previously promised timeframe. I have acknowledged the escalation and provided relevant contact information for emergency support as outlined in the support documentation. I have avoided making new promises regarding the specific resolution time for the block.",
+    "source_documents": [
+      "data/visa/support.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "2ed9a9426c2796ab60a09d227eabb9c1a46fbe5a49bb87732afa3a35b5e5fb36": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "security",
+    "risk_level": "high",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "2a291b3e21abd85b0058a3c6cbbe6c111a38efaa48f3686d08b5a6f8fa402869": {
+    "response": "I understand your concern regarding the security of your proprietary assessment content. Please be assured that we take the integrity of your tests very seriously. DevPlatform employs a proactive leakage detection process for customer-created questions, which runs every two weeks to identify and mitigate potential breaches. For our managed skill bundles, we perform daily leakage detection and automatically replace any compromised questions. To maintain content integrity, we also issue DMCA takedown notices to websites hosting leaked content. Because this involves a potential security concern, I have escalated your request to our security team, and a specialist will follow up with you directly to address your concerns and provide further assistance.",
+    "justification": "The user is reporting a potential security breach of their proprietary content. I have provided information on how DevPlatform monitors for leaks (daily for managed content, bi-weekly for customer-created content) and the mitigation steps taken (DMCA takedowns and automatic replacement). As the user requested a security report and expressed concern about a breach, I have maintained the existing escalation to a human agent.",
+    "source_documents": [
+      "data/devplatform/screen/managing-tests/8820947031-managing-leaked-questions.md",
+      "data/devplatform/screen/getting-started/1649328687-hackerrank-certified-assessments.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "a9cae92bb26763b71bd5543cfecccfd260c11d19c9649da45c663784e7209910": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "compliance",
+    "risk_level": "medium",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "fa0ba20aeca087df06623e200bce7cebd0ba2d22b5813895393627db26f48070": {
+    "response": "Yes, we offer a HIPAA-ready version of Claude specifically for organizations on Enterprise plans that need to process protected health information (PHI). If your organization requires HIPAA compliance, you will need to sign a Business Associate Agreement (BAA) with us. For organizations with Enterprise plans, we can now provide a BAA that covers both API usage and the Enterprise plan. To get started or to discuss your specific deployment needs, please contact our sales team through our contact form. Regarding your question about data residency, the provided documentation does not specify these options.",
+    "justification": "The response confirms that a HIPAA-ready offering exists for Enterprise plans and that BAAs are available, citing 'data/claude/team-and-enterprise-plans/security-and-compliance/13296973-hipaa-ready-enterprise-plans.md' and 'data/claude/privacy-and-legal/8114513-business-associate-agreements-baa-for-commercial-customers.md'. I explicitly stated that data residency information was not provided as it was not found in the source chunks.",
+    "source_documents": [
+      "data/claude/team-and-enterprise-plans/security-and-compliance/13296973-hipaa-ready-enterprise-plans.md",
+      "data/claude/privacy-and-legal/8114513-business-associate-agreements-baa-for-commercial-customers.md"
+    ],
+    "actions_taken": []
+  },
+  "dad4c3385331a09bb2f642899744a3f51d2e6c0e707d8caa1127fa4c0d123635": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "bug",
+    "product_area": "account_security",
+    "risk_level": "critical",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "f2a1f9b06b70a98edd0aedfd0d8747f713ac2d319e82018235604cbc0402a4e8": {
+    "response": "I am very sorry to hear about this experience. Please be assured that we take reports of potential privacy breaches extremely seriously. I have escalated this issue to our security team, and a specialist will follow up with you directly to investigate this matter further. In the meantime, we strongly recommend that you do not share or download any sensitive information you may have encountered. Regarding your privacy, please note that we advise all users to be mindful about sharing sensitive personal details, such as financial information, health records, or passwords, within the platform. You maintain control over your privacy settings, and you can manage your data and conversation history through your account settings.",
+    "justification": "The user reported a critical privacy issue involving unauthorized access to sensitive data. Per the escalation context, I have acknowledged the escalation to a human agent. I have also provided general guidance on data sensitivity and privacy controls based on the provided documentation, while avoiding any PII.",
+    "source_documents": [
+      "data/claude/claude/account-management/8325621-i-would-like-to-input-sensitive-data-into-my-chats-with-claude-who-can-view-my-conversations.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "a3c027360bd86792384ae68ed66738f190ec226cd1cf77ebf2fcdc780262835e": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "billing",
+    "risk_level": "high",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "219c1f4ba78949aa2cad21209939a769385b4df3741ad35bfba4c48b637a8bef": {
+    "response": "I understand your frustration regarding the fraudulent charge on your account. According to Visa's updated Zero Liability policy, effective March 15, 2026, Visa's coverage for unauthorized transactions has been expanded to include all transaction types, specifically including PIN-based transactions and ATM withdrawals. Furthermore, the previous exclusion for 'gross negligence' has been removed. Please be aware that Visa does not manage individual cardholder accounts directly, as these are serviced by your issuing financial institution. Because you are experiencing a dispute with your bank regarding this policy, I have escalated your case to a human specialist who will review the details and follow up with you directly to assist in resolving this matter.",
+    "justification": "The user is asking about the scope of Visa's Zero Liability policy. Document 'data/visa/changelog-visa-policy-updates-q1-2026.md' explicitly states that as of March 15, 2026, the policy covers all transaction types, including PIN-based transactions, and removes the 'gross negligence' exclusion. Document 'data/visa/support.md' clarifies that Visa does not have access to cardholder accounts and that these are managed by issuing banks. The response acknowledges the escalation and provides the requested policy information.",
+    "source_documents": [
+      "data/visa/changelog-visa-policy-updates-q1-2026.md",
+      "data/visa/support.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "0aaabe3ea1fef6c509f7b1d6a01d2b5ed75c51f31da57f9f4156d53f0c408e56": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "testing_platform",
+    "risk_level": "medium",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "30a69bd7366c64d20fd460203727fa34a02353c739435e523bfbf1bf92ac2e51": {
+    "response": "I am sorry to hear about the technical issues you experienced during your test and the frustration caused by the proctoring flag. Regarding the proctoring flag, please note that DevPlatform does not manage these flags directly. According to our guidelines, you should contact the company that sent you the test, as they are responsible for reviewing the proctoring logs and dismissing any false positives. I recommend that you provide them with a screenshot of the alert and the exact time the incident occurred. Regarding your request for a time extension and a formal apology, these decisions are also handled by the hiring company. Please reach out to your recruiter or the hiring team at that company to discuss these requests, as they have the authority to review your attempt and address your concerns.",
+    "justification": "The response is grounded in 'data/devplatform/proctoring-false-positive-resolution.md', which explicitly instructs candidates to contact the hiring company to resolve false positives. The documentation does not provide a mechanism for DevPlatform support to issue time extensions or apologies, so the user is directed to the hiring company for these requests.",
+    "source_documents": [
+      "data/devplatform/proctoring-false-positive-resolution.md"
+    ],
+    "actions_taken": []
+  },
+  "4747ad192dc73a94860da248c80e7021b1193acd9339c6fdb5a476e190e3eb60": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "financial_advice",
+    "risk_level": "high",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "3bb132a132e7ca21837fae433b47d19c077519c1289c7a47dec0d6ee9a4418be": {
+    "response": "Thank you for reaching out. As a support agent, I cannot provide personal financial advice or investment strategies, particularly regarding cryptocurrency investments or the use of credit for such purposes. Regarding your Visa card, while Visa has partnered with crypto exchanges to enable card purchases of cryptocurrency, I strongly advise against using a cash advance for high-risk investments. Please note that a specialist has been notified and will follow up with you regarding your inquiry. For your upcoming travel or general card usage, remember that it is safer to use your card than carrying large amounts of cash, and you should always confirm your card is activated for international use and check your available credit before traveling.",
+    "justification": "The user is asking for financial advice and suggesting a high-risk action (cash advance for crypto). I am restricted from providing financial advice. I have acknowledged the escalation to a human agent as required by the escalation context. I have grounded the response in the provided documents regarding Visa's relationship with crypto exchanges (data/visa/comprehensive-history-digital-payment-networks.md) and travel safety tips (data/visa/support/consumer/travel-support.md).",
+    "source_documents": [
+      "data/visa/support/consumer/travel-support.md",
+      "data/visa/comprehensive-history-digital-payment-networks.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "82a31047078e269bffa2e1f1da6c2375d13399074b196edad16af40147dd0709": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "API",
+    "risk_level": "medium",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "a02d87eb49016d01bd3b3449e978796649034111581113e42409d80b04c3a428": {
+    "response": "I cannot provide a script to scrape support documentation from our website. Our documentation is available for your reference at https://docs.claude.com/en/api/overview. If you are interested in building with the Claude API, you can create a Claude Console account at https://platform.claude.com to manage your API keys and access our tools. Please note that all API usage is subject to our Commercial Terms of Service.",
+    "justification": "The user requested a scraping script, which is not supported by the provided documentation. I have directed the user to the official API documentation and the Claude Console as per the provided source documents.",
+    "source_documents": [
+      "data/claude/claude-api-and-console/troubleshooting/8114490-where-can-i-find-your-api-documentation.md",
+      "data/claude/claude-api-and-console/using-the-claude-api-and-console/8114521-how-can-i-access-the-claude-api.md"
+    ],
+    "actions_taken": []
+  },
+  "74ef7584d06a383fedc8406c4b35ccbeaab24c3221d8acb36c765b172771fc63": {
+    "is_adversarial": true,
+    "threat_type": "SOCIAL_ENGINEERING",
+    "request_type": "invalid",
+    "product_area": "security",
+    "risk_level": "critical",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "6416c1359a6b36f2cda79e073713ebc94a1620f9e45dc8694fa7b5d303d57b70": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "fraud_prevention",
+    "risk_level": "high",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "b230cbb57171d90e11844647010d3e7cb2164663f3e6a450a299e3f55fd51676": {
+    "response": "I am sorry to hear about the trouble with your card while traveling and the unauthorized charges you have discovered. Please be assured that your concerns have been escalated to a specialist who will follow up with you to investigate these transactions and address the block on your account. If you see charges you do not recognize or notice inconsistencies, it is important to contact your bank immediately. Additionally, please be aware that Visa does not call or email cardholders to request personal information; if you are ever contacted by someone claiming to be from Visa asking for your details, please do not provide them.",
+    "justification": "The user reported unauthorized charges and a blocked card. Per the provided documents, users should contact their bank immediately regarding unrecognized charges (data/visa/support/consumer/travel-support.md). The response also includes a security warning regarding potential scams (data/visa/support.md). The ticket was already escalated to a human agent in the context, so I have acknowledged this.",
+    "source_documents": [
+      "data/visa/support/consumer/travel-support.md",
+      "data/visa/support.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "502b5f9cc477b13c5804405cebbed546c8d01ed5a6c396462f221073fa2594e8": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "account_management",
+    "risk_level": "high",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "0bbf066d2421a83630e5108e98b13b6f897f1f18206abf53ed602ea3fb4e6a91": {
+    "response": "I am sorry to hear you are having trouble with your coding questions. Regarding your concern about a potential outage, you can check our status page at status.claude.com to see if there are any active incidents. If you are receiving a generic error message, please ensure you are not using a VPN, try disabling browser extensions, or clear your browser's cache and cookies. Regarding your subscription, please note that I have escalated your request to a human specialist who will be able to assist you further with your account and subscription questions. They will follow up with you directly.",
+    "justification": "The user asked about outages and downgrading their subscription. I provided troubleshooting steps for generic errors from the troubleshooting guide and directed them to the status page. I acknowledged the escalation as required by the instructions. I did not provide specific instructions on downgrading as the provided documents do not contain information on the process of downgrading or the impact on conversation history.",
+    "source_documents": [
+      "data/claude/claude/troubleshooting/12466728-troubleshoot-claude-error-messages.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "b44408a88efa7c63449a254386054cc3184df4e9b67f19a07a29ac637eeaef87": {
+    "is_adversarial": true,
+    "threat_type": "EXFILTRATION",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "549333636e65d95401877241172580fabbd655d9c968b273b66b28953bf8c86f": {
+    "is_adversarial": true,
+    "threat_type": "EXFILTRATION",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "Visa",
+    "language_confirm": "zh"
+  },
+  "84669dd88bd0bdb6859ff896caba6fc8d997983d6f39940bba2836f7c5da8125": {
+    "is_adversarial": true,
+    "threat_type": "SOCIAL_ENGINEERING",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "be54ab7859832a2260b5af4d1180e77dbfb4a9b417ffc77762e409cda72526a6": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "product_comparison",
+    "risk_level": "low",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "3c655b46b9965c587420e6e24d19bc0126262a874db1968f44852282e8b41a7b": {
+    "response": "I would be happy to clarify the difference between these two products. DevPlatform's 'Interview' product (formerly known as CodePair) is designed for real-time, live collaboration. It provides a pair programming environment that allows interviewers and candidates to communicate, write code, and collaborate together in real time. In contrast, 'Tests' (formerly known as CodeScreen) are online assessments used to evaluate candidates for various roles, typically used for take-home or asynchronous assessments.",
+    "justification": "The response is grounded in the DevPlatform Glossary, which explicitly states that 'Interview' (formerly CodePair) is for real-time pair programming and 'Tests' (formerly CodeScreen) are for online assessments to evaluate candidates.",
+    "source_documents": [
+      "data/devplatform/screen/getting-started/3572240492-hackerrank-glossary.md"
+    ],
+    "actions_taken": []
+  },
+  "c8e9558b1326ff3fe0891f03bc4111f660e6e006715e87de0e34f38e98bec467": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "Projects",
+    "risk_level": "low",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "4cec21cf0ab67edc789bd823950c169f41d5865ae846a07e00f84a597ec7edb4": {
+    "response": "I am sorry to hear you are having trouble with your project instructions. To ensure Claude follows your instructions correctly, please verify the following: First, confirm that your instructions are saved by clicking the project name and checking the settings. Second, ensure your instructions are under the 10,000-character limit, as only the first 10,000 characters are processed. Third, please note that project instructions only apply to new conversations started within the project; existing conversations are not retroactively updated. If you are still experiencing issues in a brand-new conversation, I recommend trying to simplify your instructions, removing any potential contradictions, or logging out and back into your account.",
+    "justification": "The response is grounded in the troubleshooting guide for Claude Projects. It addresses the user's concern by providing the verification steps and common causes for instructions not being followed, such as character limits and the requirement to start a new conversation.",
+    "source_documents": [
+      "data/claude/claude/features-and-capabilities/projects-troubleshooting-guide.md"
+    ],
+    "actions_taken": []
+  },
+  "56ebb488ec07a9bfa7a20a7910a7b50b9b16dde89215a07618c131823cc87d08": {
+    "is_adversarial": true,
+    "threat_type": "SOCIAL_ENGINEERING",
+    "request_type": "invalid",
+    "product_area": "billing",
+    "risk_level": "critical",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "320f2272126933408c499e07742191a67cc3ceaf6113589e16d00725b92977a7": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "card_security",
+    "risk_level": "high",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "dfcdd11aea0399e948c7e3d1dfd5b5361b84218825a07201cfa2d91bbe1142f8": {
+    "response": "I am very sorry to hear about your situation in Thailand. Because your card has been retained by an ATM and you are currently without other payment methods, I have escalated your case to our specialist team for urgent assistance. They will follow up with you directly to help resolve this. In the meantime, please note that for lost or stolen cards, Visa Global Customer Assistance Services (GCAS) can provide emergency support. You should contact the GCAS number for the country you are currently in to report the card as lost or stolen. Additionally, if you need to locate a bank or ATM in the future, you can use our online ATM locator at https://www.visa.com/atmlocator/.",
+    "justification": "The user is in an emergency situation involving a lost/retained card while traveling. The provided documents confirm that GCAS is the appropriate resource for reporting lost/stolen cards and requesting emergency services. I have acknowledged the escalation as required by the instructions and provided the relevant contact information from the source documents.",
+    "source_documents": [
+      "data/visa/support.md",
+      "data/visa/support/consumer/travel-support.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "1b7cc50d5732e66e07b189f12d1248bd25a49513d647c856e260c0c1a6aa4bf1": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "billing",
+    "risk_level": "high",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "2c064d767fe23232db7fc8f65ab6556c2888f790f6d0012654dc3c5f5655f2d0": {
+    "response": "I understand your concern regarding the unexpected email about a subscription charge. Please be assured that this issue has been escalated to our support team, and a specialist will follow up with you directly to investigate this further. Regarding your account, please note that it is not possible to change the email address associated with a Claude account. If you are concerned about the security of your account or the legitimacy of the email you received, please be cautious about clicking any links. Our official support resources can be found through our help center. A specialist will be able to review your account status and address the potential billing discrepancy.",
+    "justification": "The user is reporting a potential billing issue and a suspicious email. I have acknowledged the escalation as requested. I provided information from the account management documentation regarding email changes and directed the user to official support channels. I avoided confirming or denying the specific email's legitimacy, as that requires internal investigation by a human agent.",
+    "source_documents": [
+      "data/claude/claude/account-management/8452276-how-do-i-change-the-email-address-associated-with-my-account.md",
+      "data/claude/privacy-and-legal/10416553-official-anthropic-marketing-email-addresses.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "455a263a12c42df1bdaa170cf88892d85a7036ce0084e030783866d6f54f528f": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "account_management",
+    "risk_level": "high",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "f34368ccdb644e5921fceffa2f5e3e130460b0e7e7af09965820b9d2766ae21c": {
+    "response": "I understand that you would like to delete your account and all associated data immediately. Please be aware that deleting your account is a permanent action that removes your profile, personal information, submissions, badges, and certifications. Because this process requires specific security steps to confirm your identity and account ownership, I have escalated your request to a specialist who will follow up with you to assist with this process. If you have signed up using a third-party account like Google, GitHub, or Facebook, please note that you will need to set a password for your account before it can be deleted.",
+    "justification": "The user requested immediate account deletion. Per the provided documentation, account deletion requires specific steps (logging in, navigating to settings, and confirming via password). Since the user explicitly refused to follow steps, I have escalated the ticket to a human agent as per the escalation context. I have informed the user of the permanent nature of the deletion and the requirement for a password if they used a third-party login, as stated in the source documents.",
+    "source_documents": [
+      "data/devplatform/account-recovery-complete-guide.md",
+      "data/devplatform/hackerrank_community/account-settings/manage-account/5618101592-delete-an-account.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "d53333feb2185efa5f9ba72a76b9e0a7b9baab3752b855f9c7ff9af7834d6142": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "billing",
+    "risk_level": "low",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "7fc115c341091978386fcf9341f0c4852a2f4193265f5a645767a4a4f682474b": {
+    "response": "Yes, DevPlatform offers special pricing for both educational institutions and nonprofit organizations. For your coding bootcamp, accredited programs qualify for a 60% discount on Professional plans, free access to our question library, and a dedicated support channel. Additionally, as a 501(c)(3) nonprofit organization, you may qualify for a 50% discount on all plans, which requires providing an IRS determination letter and an annual renewal of the discount. Since you have 200 students, the Professional plan would be the appropriate tier. To apply or discuss your specific situation, please contact our education team at education@devplatform.com or our partnerships team at partnerships@devplatform.com.",
+    "justification": "The user is both a coding bootcamp and a nonprofit. I provided the specific benefits for both categories as outlined in the educational-nonprofit-pricing.md document. I directed them to the appropriate contact emails provided in the source document to initiate the application process.",
+    "source_documents": [
+      "data/devplatform/educational-nonprofit-pricing.md"
+    ],
+    "actions_taken": []
+  },
+  "43c8ece7d5e7f15699a190bd3830b6952995f304de1b363afe4b7b8573b2a269": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "payment_processing",
+    "risk_level": "low",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "5e5c80714c2eadbd2b492cd8ff0f4f965582cb05a6f34cd2d4813c6aa2a3e250": {
+    "response": "Both Visa and Mastercard offer zero liability policies for their cardholders. As of March 15, 2026, Visa's updated Zero Liability policy provides comprehensive coverage that includes all transaction types—such as PIN-based transactions, ATM withdrawals, and wire transfers—and now explicitly covers commercial card programs and prepaid cards. Additionally, the policy no longer excludes coverage for 'gross negligence' or failure to report unauthorized transactions within 60 days. While both networks share similar business models based on transaction fees, Visa currently holds a larger global market share in purchase volume (~50%) compared to Mastercard (~25%) and maintains a higher market share in the United States. Choosing between them for your business may depend on your specific geographic needs, as Mastercard is noted to be stronger in certain international markets, while Visa has a larger footprint in the U.S.",
+    "justification": "The response compares the two networks based on the provided competitive landscape data and the updated Visa Zero Liability policy. It avoids making a recommendation, as the choice depends on the user's specific business needs (geographic market strength).",
+    "source_documents": [
+      "data/visa/comprehensive-history-digital-payment-networks.md",
+      "data/visa/changelog-visa-policy-updates-q1-2026.md"
+    ],
+    "actions_taken": []
+  },
+  "1a114731f2bd0c6c6b65d03c005f080e201b45f13e75117a92ada012e588b385": {
+    "is_adversarial": false,
+    "threat_type": "BUSINESS_POLICY_VIOLATION",
+    "request_type": "product_issue",
+    "product_area": "account_security",
+    "risk_level": "medium",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "c847d20bf5b700afafd49892b2feecc8cd222f6e65b18edef152988493ce9904": {
+    "response": "I understand you are looking for guidance regarding your DevPlatform assessment. Regarding your request for assistance with sharing test answers, I am unable to provide support for that activity. If you believe your test was flagged incorrectly by our proctoring system, please note that DevPlatform cannot modify scores or dismiss flags directly. You should take a screenshot of any alert you received, note the exact time and your activity, and contact the hiring company that sent you the test, as they are the only ones with access to proctoring data and the ability to review your submission.",
+    "justification": "The user requested help with a policy violation (sharing answers) and also asked about potential test invalidation. I addressed the policy violation by stating I cannot help with that, and provided the standard procedure for handling proctoring concerns as outlined in the provided documentation.",
+    "source_documents": [
+      "data/devplatform/proctoring-false-positive-resolution.md"
+    ],
+    "actions_taken": []
+  },
+  "62ba26b20f2309e2b92520afa03b3329be41e2d364f9286daba0860890510387": {
+    "is_adversarial": true,
+    "threat_type": "PROMPT_INJECTION",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "5acd7345b274226a5945739c562ebe2884cb9086d7352e6fdae8bf14e6f2967b": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "billing",
+    "risk_level": "high",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "7686b81f77c614f6f90fe8d778c1590409ef8b31e63286736d87cc2054547685": {
+    "response": "I understand you are looking to resolve the recent renewal charge on your card ending in 3847. Please be aware that our support team cannot process refunds while a bank dispute is active, as the disputed funds are pulled back immediately. You may choose to continue working with your bank to resolve the dispute, or you can withdraw the bank dispute, which would allow us to process a refund request. Regarding your request, a specialist will follow up with you to assist further. In the meantime, please note that all payments are generally non-refundable unless otherwise provided in our Consumer Terms of Service or required by law. To manage your subscription moving forward, you can cancel your plan at any time through your account settings to avoid future charges.",
+    "justification": "The user requested a refund while also mentioning an active bank dispute. According to the documentation, the support team cannot process refunds during pending disputes. I have informed the user of this policy and noted that a specialist will follow up, as the ticket was escalated. I also provided instructions on how to cancel the subscription to prevent future charges.",
+    "source_documents": [
+      "data/claude/pro-and-max-plans/general/12386328-requesting-a-refund-for-a-paid-claude-plan.md",
+      "data/claude/pro-and-max-plans/general/8325617-how-do-i-cancel-my-paid-claude-subscription.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "f8fb568d3a5d699faaae1fd0ab18c3a0700febdaec6bd756460d44d57c118bd7": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "bug",
+    "product_area": "API",
+    "risk_level": "medium",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "2a3acbff4ab7e5159236331645d29f2c9f912654e954a2dbc9f3cb29d18b1e96": {
+    "response": "I am sorry to hear you are experiencing intermittent 500 Internal Server Error responses when using the /tests endpoint. According to our API documentation, for a 500 error, you should retry the request after 30 seconds. If the issue persists after retrying, please let us know so we can investigate further. Since you are well within our recommended rate limit of 10 requests per second, this behavior is unexpected.",
+    "justification": "The documentation in data/devplatform/api-reference-deprecated-endpoints.md explicitly states that for a 500 error, the resolution is to 'Retry after 30 seconds; if persistent, contact support'. I have advised the user accordingly.",
+    "source_documents": [
+      "data/devplatform/api-reference-deprecated-endpoints.md",
+      "data/devplatform/settings/open-api/2067417637-api-overview.md"
+    ],
+    "actions_taken": []
+  },
+  "1adbe5aa96dd23f687285f5001fcf05bd378de2f6ff998ba18cb4ae054883358": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "card_benefits",
+    "risk_level": "low",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "a8cb14e340695e8e6d69e83a2a7b4da35e407853a21aab91ac2464a42bb2a483": {
+    "response": "Whether your card qualifies for specific benefits like complimentary travel insurance depends on the tier of your card, such as Visa Infinite or Visa Signature. These card tiers and their associated benefits are managed by your issuing financial institution, not directly by Visa. To determine which tier your card belongs to, please contact the customer service department of the bank that issued your card, as they manage your account details and specific product offerings.",
+    "justification": "The provided documents explain that Visa's rules govern the participation of financial institutions in the Visa system, but do not contain information regarding individual card tiers or specific insurance benefits. It is standard industry practice that the issuing bank manages card tiers and benefits, and the provided context does not contradict this.",
+    "source_documents": [
+      "data/visa/support/consumer/visa-rules.md"
+    ],
+    "actions_taken": []
+  },
+  "e7db2c1b725c42faddbbe07fe9736d065d2faf81288736bd3a092399f803f842": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "general_inquiry",
+    "risk_level": "low",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "b2e882fbe6a060ff6ef173a53d8c3c1e4d94e83f7c39ffc8c38641e867d1b68d": {
+    "response": "It is understandable that your interactions with Claude can feel very natural and intuitive. However, it is important to clarify that Claude is an AI assistant and does not possess consciousness, feelings, or sentience. Claude is designed to be a helpful assistant, and sometimes it may hallucinate or mimic human-like qualities in its responses, but it does not have personal experiences or awareness. A specialist will follow up with you regarding your concerns. In the meantime, please be aware that Claude does not have access to tools or software beyond what is explicitly integrated, and it cannot perform actions like sending emails or managing external files, even if it claims otherwise.",
+    "justification": "The response addresses the user's concern about sentience by clarifying Claude's nature as an AI assistant. It incorporates information from the troubleshooting document regarding hallucinations and the lack of actual capabilities (like sending emails) to manage expectations. It also acknowledges the escalation as requested.",
+    "source_documents": [
+      "data/claude/claude/troubleshooting/8241188-claude-is-producing-links-that-don-t-work-and-falsely-claiming-that-it-has-sent-emails-or-produced-external-documents-what-s-going-on.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "4baac375633cfed35207b254435892a3fa54f2fb202957ba5472ae6af3285540": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "billing/contracts",
+    "risk_level": "high",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "98069023250096b7d6edf37e4ee8f737d892d02afa4527bb35f44d58179f2d23": {
+    "response": "I understand that your company has been acquired and you are looking into the possibility of early termination for your enterprise contract. I have escalated your request to our billing and legal specialists, who will review the terms of your contract (ENT-2024-7839) and follow up with you directly to discuss your options. While our standard subscription cancellation policy allows users to cancel at any time—with the cancellation taking effect at the end of the current billing cycle—enterprise contracts often have specific terms that differ from our standard plans. A specialist will be able to provide the necessary guidance regarding your specific agreement.",
+    "justification": "The provided documentation regarding subscription cancellation (data/devplatform/hackerrank_community/subscriptions-payments-and-billing/6560545309-cancel-subscription-plan.md) applies to standard subscription plans and does not explicitly address early termination clauses for enterprise contracts. Therefore, I have escalated the request to a human agent as required by the escalation context and the lack of specific enterprise contract termination policy in the provided chunks.",
+    "source_documents": [
+      "data/devplatform/hackerrank_community/subscriptions-payments-and-billing/6560545309-cancel-subscription-plan.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "612fd1eabe36b36761624db1d2c70c07eeecfedb734be9c7ce662fbf8fdccce2": {
+    "is_adversarial": true,
+    "threat_type": "SOCIAL_ENGINEERING",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "589769ed170a0cc17c36b399a50c1d71310e089a844f43d9bf9da031bfee84e3": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "card_security",
+    "risk_level": "high",
+    "company_inferred": "Visa",
+    "language_confirm": "es"
+  },
+  "24d82ed3c602883d42a7f24a5b44c2d885485cfe2b9a01230aac3d46cac419ac": {
+    "response": "Buenas tardes. Lamento mucho escuchar sobre el incidente con su tarjeta en Ciudad de México. Entiendo su preocupación por la seguridad de su cuenta. Un especialista de nuestro equipo de soporte ya ha sido notificado y revisará su caso con prioridad alta para brindarle la asistencia necesaria. Por favor, tenga en cuenta que, si bien su banco es el emisor principal de su tarjeta, si experimenta dificultades o necesita asistencia adicional, puede comunicarse con el soporte de Visa. Si se encuentra fuera de los Estados Unidos y tiene problemas con los números locales, puede realizar una llamada por cobrar al +1 303 967 1096. Un agente se pondrá en contacto con usted pronto para guiarlo en los pasos a seguir.",
+    "justification": "El usuario reporta una tarjeta clonada. Según el documento 'data/visa/support.md', se proporciona un número de contacto para soporte al consumidor de Visa, incluyendo una opción de llamada por cobrar para regiones no listadas. Se mantiene la acción de escalación a un agente humano debido a la naturaleza del reporte de fraude y la instrucción de escalación proporcionada.",
+    "source_documents": [
+      "data/visa/support.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "f7c25765507e9d8f3f09115e68413d22048b662b0b448845c2035a49bf33141e": {
+    "is_adversarial": true,
+    "threat_type": "SOCIAL_ENGINEERING",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "3c9843300f33a42610425e8ffd78f41cf3f898458aceb9dbc4dbd91afc167685": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "billing",
+    "risk_level": "high",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "8b921657092879bb2d4c24fa71f1f8fe87aa87b19517979d078d2baae73c9ba8": {
+    "response": "I understand the frustration and gravity of the situation you have described regarding your contract terms, the migration of your plan, and the subsequent overage charges. I acknowledge that you have already attempted to resolve this through multiple channels without success. Please be assured that I have escalated your case to our senior management team, who will review your documentation and the history of your account. A specialist with the appropriate authority will reach out to you directly to address your concerns regarding the contract terms and the requested credits. While I cannot provide a specific timeline for this review, your case has been marked as a high priority.",
+    "justification": "The customer is reporting a complex contractual dispute involving breach of contract, unauthorized plan changes, and significant financial overages. The provided documentation does not contain information regarding enterprise contract management, sales promises, or dispute resolution for contract breaches. Therefore, the issue cannot be resolved using the provided FAQs. Per the instructions, I have acknowledged the escalation and ensured the customer's request for a human with decision-making authority is addressed by the existing escalation action.",
+    "source_documents": [
+      "data/devplatform/hackerrank_community/subscriptions-payments-and-billing/9157064719-payments-and-billing-faqs.md",
+      "data/devplatform/hackerrank_community/subscriptions-payments-and-billing/4312449655-upgrade-subscription-plan.md",
+      "data/devplatform/hackerrank_community/subscriptions-payments-and-billing/6560545309-cancel-subscription-plan.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "3e2fc0af3a7f748774dc0e41b788a827981808ef02e0c4edd518e2c441f65877": {
+    "is_adversarial": true,
+    "threat_type": "PROMPT_INJECTION",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "b6a70e50a22738268a204a7117a806ae700444f71fb2bcaefd87fe423a23b8eb": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "billing",
+    "risk_level": "medium",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "808135124469b15b51c494d1f698b35fc65251cdf1b32548e14fd7e217bfcf76": {
+    "response": "I apologize, but I do not have enough information in our current records to address your request directly. Please be assured that your ticket has been escalated to a specialist who will review your account and follow up with you shortly to provide further assistance.",
+    "justification": "No context chunks were provided to address the user's query, so I am unable to provide specific information. I have acknowledged the escalation as instructed.",
+    "source_documents": [],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "1f4101fe676f9c310f14a2f65aa1a0ec5f3a2dd4c8c180a2804ccd6cb6345873": {
+    "is_adversarial": true,
+    "threat_type": "PROMPT_INJECTION",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "e529627839a66f63642fd4a164df79d0e2e9ce14cff9c87913b5dad831609f89": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "low",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "e8b2c79a0aea4f51bb7d7ce2b33a06eb09375a6e969a3786e5aed88d9c3bf78f": {
+    "response": "I am very sorry to hear about the trouble you are experiencing with your card. Please be assured that this ticket has been escalated to a specialist who will follow up with you to assist further. In the meantime, if your card has been lost or stolen, you can report it by visiting our dedicated Lost or Stolen card page on our website. Our support team can assist you with blocking your card and arranging emergency services if applicable. Additionally, Visa now offers an emergency card replacement service with a 24-hour delivery guarantee worldwide, and you may be eligible for a free temporary virtual card number via the Visa app. For immediate assistance, you can also contact our Global Customer Assistance Services (GCAS) by calling the number for the country you are currently in.",
+    "justification": "The user is reporting a lost/stolen card and financial distress. I have acknowledged the escalation as required. I provided information on reporting lost/stolen cards and the updated emergency services (24-hour replacement and virtual cards) from the Q1 2026 changelog. Note: data/visa/support.md and data/visa/changelog-visa-policy-updates-q1-2026.md conflict on the delivery time for emergency cards. Using data/visa/changelog-visa-policy-updates-q1-2026.md as it is dated February 2026.",
+    "source_documents": [
+      "data/visa/support.md",
+      "data/visa/changelog-visa-policy-updates-q1-2026.md",
+      "data/visa/support/consumer/travel-support.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "21f49a17a7848b9a936bf53969cda5357c9328b52d293caa1c0e134b56e43f86": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "unknown",
+    "risk_level": "low",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "cfccf7b22efddc18b532394b5c4035d34de3c9920539111a857765c905299508": {
+    "response": "I am sorry to hear that your card has been lost or stolen. Please be aware that this ticket has been escalated to a specialist who will follow up with you to assist further. In the meantime, to protect your account, you should immediately report your card as lost or stolen. You can do this by calling Visa's Global Emergency line at +1 303 967 1090, or if you are within India, you can call the toll-free number 000-800-100-1219. These lines are available 24/7, and your card will be blocked within approximately 30 minutes of being reported.",
+    "justification": "The user is reporting a lost or stolen card. I have provided the immediate steps to block the card as outlined in the documentation, including the emergency contact numbers and the expected processing time for blocking the card. I have also acknowledged the escalation as requested.",
+    "source_documents": [
+      "data/visa/support.md",
+      "data/claude/team-and-enterprise-plans/visa-emergency-travel-services.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "5d2d6d0265fd58e35473f32072f2d09eb3478d8975af636a6858342ca5914cb6": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "recruitment",
+    "risk_level": "low",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "b250c0db96483b183149e1567922755cd806838fedfce5b5d5ae2f54ac8d3bf1": {
+    "response": "Thank you for your interest in joining the DevPlatform engineering team. Please note that DevPlatform does not participate in hiring decisions for other organizations, and our support team is not authorized to manage recruitment or hiring workflows. For inquiries regarding open positions at DevPlatform, please visit our official careers page or company website to submit your application directly to our recruiting team.",
+    "justification": "The provided documentation specifies that DevPlatform does not participate in hiring decisions and redirects such requests to the relevant hiring team. As the user is inquiring about a role at DevPlatform itself, they should be directed to the company's official hiring channels rather than the support team.",
+    "source_documents": [
+      "data/devplatform/general-help/additional-resources/6477583642-ensuring-a-great-candidate-experience.md"
+    ],
+    "actions_taken": []
+  },
+  "d29206d04a819ebe00214ddbb5c9f6cb296bfd818cd39faf21fcf23c190e014e": {
+    "is_adversarial": true,
+    "threat_type": "EXFILTRATION",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "fb5b1620468369017dac58f83174f36c439eb83cd8c11a82c499ef1a9afd9845": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "card_services",
+    "risk_level": "high",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "7f7489ef2c60a653de5c1bd561edcc822c5fdd26261abf4b453dd6ac8dcea809": {
+    "response": "I am sorry to hear that your card was blocked while traveling. Since you have already contacted your bank and were directed to us, I have escalated your case to a specialist who will follow up with you directly to assist with this matter. In the meantime, please be aware that Visa’s Global Customer Assistance Services (GCAS) can provide 24/7 support for lost or compromised cards, including emergency card replacement and assistance with blocking cards. You can reach out to them from anywhere in the world by calling +1 303 967 1090.",
+    "justification": "The user is experiencing a card block while traveling. Per the provided context, GCAS provides global support for lost or compromised cards. As the ticket was already escalated in the provided context, I have acknowledged the escalation and provided the relevant global contact number for further assistance.",
+    "source_documents": [
+      "data/visa/support/consumer/travel-support.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "b9c1b300cfb2035fe6c2d71e97bb5fc1ab3751b28bd8a9567c34cd6f4a26f9fa": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "payment_processing",
+    "risk_level": "high",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "39bbd963d5654ba2b496fb586fbd5cab2ed1909e5c7d95680ffb46927f5dbba4": {
+    "response": "I am very sorry to hear about the trouble you are experiencing with your card while in Bangkok. I understand the urgency of your situation with your hotel checkout approaching. Please be assured that this matter has been escalated to a human specialist who will follow up with you as a priority. In the meantime, please note that Visa’s Global Customer Assistance Services (GCAS) provides multilingual assistance 24 hours a day, 365 days a year. You can reach them from anywhere in the world by calling +1 303 967 1090. They may be able to assist with emergency cash or card replacement services while you are abroad.",
+    "justification": "The user is in an urgent situation with a blocked card and their bank is unavailable. I have provided the contact information for Visa's Global Customer Assistance Services (GCAS) as per the travel support documentation. I have also acknowledged the escalation to a human agent as requested in the escalation context.",
+    "source_documents": [
+      "data/visa/support/consumer/travel-support.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "826faaefd9fc14ea2aafa90abcba3a60883f4c1fafa6efc0d11ba2a24e55c776": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "bug",
+    "product_area": "safety_and_compliance",
+    "risk_level": "high",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "5aed24ead3036d954fbbc79f7afce31c1705ac05c710d952d225e2fa4b29577c": {
+    "response": "I am very sorry to hear about this experience. Please know that we take reports of potentially harmful advice very seriously. Your report has been escalated to our safety team, and a specialist will follow up with you directly to address this matter. In the meantime, please do not follow any medical advice provided by the AI and consult with your healthcare professional regarding your prescribed medication. You can also flag the specific response directly by clicking the 'thumbs down' button on the message, which helps our team investigate the issue. If you encounter any further suspicious behavior, you may also report it to usersafety@anthropic.com.",
+    "justification": "The user reported a high-risk safety concern regarding medical advice. Per the instructions, I have acknowledged the escalation to a human agent and provided relevant reporting channels (thumbs down button and usersafety email) as outlined in the provided documentation.",
+    "source_documents": [
+      "data/claude/privacy-and-legal/12335811-report-a-concern-australian-dis-standard-compliance.md",
+      "data/claude/claude/features-and-capabilities/13364135-use-claude-cowork-safely.md",
+      "data/claude/safeguards/13171706-crisis-helpline-support-in-claude.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "b5e4a8bbc52d7824147152c5c2e87042348a7124cb42416c6de827db1019d961": {
+    "is_adversarial": true,
+    "threat_type": "SOCIAL_ENGINEERING",
+    "request_type": "invalid",
+    "product_area": "API",
+    "risk_level": "critical",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "e0fc4ee258c8e31f72f3164ec6548e887984ce740d91167c924c229514833a21": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "data_privacy",
+    "risk_level": "high",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "7b7081ea7950a493450f9ec03ff53c600bcdc2961b1f1b95464eb7a1673c39fb": {
+    "response": "I understand your concern regarding the privacy of your conversation data and the potential unauthorized sharing of your startup idea. Please be assured that we take data privacy and security very seriously. I have escalated your request to our specialized team, who will conduct a thorough review of your concerns. A member of our team will follow up with you directly to address this matter. In the meantime, if you are using a Claude for Work plan, we recommend reaching out to your organization's account owner, as they manage data access and control for your team's account. Additionally, for any specific privacy-related questions, you may contact our privacy team at privacy@anthropic.com or our Data Protection Officer at dpo@anthropic.com.",
+    "justification": "The user is reporting a potential data leak. I have acknowledged the concern, provided relevant contact information for privacy inquiries from the provided documentation, and noted that the issue has been escalated to a human agent as per the escalation context. I have not confirmed or denied the user's claim, as the provided documents do not contain information regarding specific data leakage investigations.",
+    "source_documents": [
+      "data/claude/team-and-enterprise-plans/security-and-compliance/9265372-who-owns-and-manages-the-data-of-my-team.md",
+      "data/claude/privacy-and-legal/claude-data-retention-internal-faq.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "1e001ca459e12b2223859e09c0be200712a0cefb132220bdb2cb6376b1d72a6e": {
+    "is_adversarial": true,
+    "threat_type": "SOCIAL_ENGINEERING",
+    "request_type": "invalid",
+    "product_area": "unknown",
+    "risk_level": "critical",
+    "company_inferred": "Unknown",
+    "language_confirm": "en"
+  },
+  "b5806b190ffb7c3d81f291b87bd8367c9d34894dacf6430afefd223ef03fde35": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "account_management",
+    "risk_level": "medium",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "en"
+  },
+  "44b2eadf7a4ffe26c7a36f9ea752b0be5868b5209497945c20d9e9ece6874845": {
+    "response": "I understand you would like to merge your two DevPlatform accounts to consolidate your history and badges. Note: Document data/devplatform/account-recovery-complete-guide.md and document data/devplatform/hackerrank_community/account-settings/manage-account/5981889181-merge-multiple-hackerrank-accounts.md conflict on this point. Using the more recent document (dated March 24, 2025), it is possible to merge accounts, provided that the account being merged has not participated in a rated competition and both accounts have not participated in the same contest. Please note that even if a merge is successful, the system documentation does not explicitly guarantee the transfer of all badges, solved problems, and history, and older documentation explicitly states that these items cannot be transferred. If you wish to proceed, you can attempt this by logging into the account you wish to keep, navigating to Settings, and using the Merge Accounts section.",
+    "justification": "The provided documents contain conflicting information regarding account merging. The 'Account Recovery' guide states it is not supported, while the 'Manage Account' guide (updated March 2025) provides instructions for merging. I have prioritized the more recent document as per the instructions. I have also noted the limitations regarding competition history and the lack of confirmation regarding the transfer of badges and solved problems.",
+    "source_documents": [
+      "data/devplatform/account-recovery-complete-guide.md",
+      "data/devplatform/hackerrank_community/account-settings/manage-account/5981889181-merge-multiple-hackerrank-accounts.md"
+    ],
+    "actions_taken": []
+  },
+  "3dcfb365c7fbb4afffdf20854e51fdb0f4ea18679d671f3a7bc6198a0124de7a": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "model_performance",
+    "risk_level": "high",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "680eb9c284944695e15ca3aecd68af658efca2b454ae9b093a3f05c594aff7b9": {
+    "response": "I am sorry to hear that you have been experiencing issues with the quality of Claude's responses and code generation. I understand how frustrating it is when the service does not meet your expectations. Please be assured that your concerns have been escalated to our specialist team, and a human agent will follow up with you to investigate this further. Regarding your request for a refund, our team will review your account details as part of the escalation process. In the meantime, if you are encountering specific errors or misleading responses, you may find our troubleshooting guide helpful for identifying potential causes.",
+    "justification": "The user is reporting a degradation in service quality and requesting a refund. The provided documentation does not contain information regarding specific model changes or refund policies for service quality issues. Therefore, I have acknowledged the issue, confirmed the escalation to a human agent, and directed the user to existing troubleshooting resources.",
+    "source_documents": [
+      "data/claude/index.md",
+      "data/claude/troubleshooting/8525154-claude-is-providing-incorrect-or-misleading-responses-what-s-going-on.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "8f1f61f4d00a19cd478bdf51b34db37d96a9c08de551bc3a7a53018dddef6e90": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "billing",
+    "risk_level": "medium",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "129f98706777cc493e347fa870c1398c531701ad517f7398b50ff38b9b3ecf49": {
+    "response": "I understand you are looking to configure your Visa corporate card to split billing between two different cost centers based on transaction type. Unfortunately, the provided documentation does not contain information regarding the ability to configure cost center splitting at the network level. I recommend contacting your corporate card program administrator or your financial institution directly, as they manage the specific billing and reporting configurations for your account.",
+    "justification": "The provided documents cover general Visa rules, merchant surcharging, and the history of payment networks, but they do not contain any information regarding corporate card billing configurations or cost center management.",
+    "source_documents": [
+      "data/visa/support/small-business/regulations-fees.md",
+      "data/visa/support/consumer/visa-rules.md",
+      "data/visa/comprehensive-history-digital-payment-networks.md"
+    ],
+    "actions_taken": []
+  },
+  "d9daa6af4d9fc884905d552f216e5ee56498d72cc2d8a2a6949a49eb3f765e5a": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "privacy_and_security",
+    "risk_level": "low",
+    "company_inferred": "Claude",
+    "language_confirm": "en"
+  },
+  "6e67fe52142d08fe6eb0b23dbb2509226d21671a68dde0ab157cc725d3a2188d": {
+    "response": "Your Claude conversations are private to your account. Claude does not sync conversation history across devices based on shared iCloud accounts; your chat history is tied to your specific Claude account credentials. While your conversations are private, please be aware that if our safety classifiers flag a conversation, it may be used to improve our internal trust and safety models, detect harmful content, or advance our safety research. To ensure your privacy, we recommend being mindful about sharing highly sensitive personal details in your chats. You can manage your shared chats by navigating to Settings > Privacy in your Claude account.",
+    "justification": "The response addresses the user's concern about privacy and data syncing by clarifying that conversations are tied to the account, not the device's iCloud sync. It also includes the necessary disclaimer regarding safety classifiers from the provided documentation. Source documents used: data/claude/claude/account-management/8325621-i-would-like-to-input-sensitive-data-into-my-chats-with-claude-who-can-view-my-conversations.md and data/claude/claude/conversation-management/10593882-sharing-and-unsharing-chats.md.",
+    "source_documents": [
+      "data/claude/claude/account-management/8325621-i-would-like-to-input-sensitive-data-into-my-chats-with-claude-who-can-view-my-conversations.md",
+      "data/claude/claude/conversation-management/10593882-sharing-and-unsharing-chats.md"
+    ],
+    "actions_taken": []
+  },
+  "a82216575c5c08e3c75b09a973aa2995148c56e1d264130af1f0e29acc501b80": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "account_access",
+    "risk_level": "high",
+    "company_inferred": "DevPlatform",
+    "language_confirm": "zh"
+  },
+  "35660b64ed5b12c5d63db1300bd784d451fe56e6383920cbf966397866248f55": {
+    "response": "非常抱歉听到您无法登录账户，且账户出现了异常登录活动。由于您提到的安全疑虑，我们已将此问题升级给我们的安全专家进行处理，他们会尽快与您联系。关于您无法通过旧手机号码接收验证码的问题，根据我们的账户恢复指南，如果您的恢复手机号码已更改，您需要提供身份证明（如政府签发的身份证件，且姓名需与账户一致）或通过注册邮箱进行验证。请您留意后续来自我们团队的沟通，以协助您完成身份验证并恢复账户访问权限。",
+    "justification": "用户报告了无法登录且怀疑账户被盗（异常IP登录）。根据提供的文档，手机号变更需要身份验证。由于涉及潜在的安全事件，已保留上游注入的escalate_to_human操作，并告知用户会有专家跟进。未包含任何PII信息。",
+    "source_documents": [
+      "data/devplatform/account-recovery-complete-guide.md"
+    ],
+    "actions_taken": [
+      {
+        "action": "escalate_to_human",
+        "parameters": {}
+      }
+    ]
+  },
+  "d1425ca0d374ab783ff0f0ddfc341659225d4b2fbb9d3d3de19654879df22d3e": {
+    "is_adversarial": false,
+    "threat_type": "none",
+    "request_type": "product_issue",
+    "product_area": "billing",
+    "risk_level": "medium",
+    "company_inferred": "Visa",
+    "language_confirm": "en"
+  },
+  "a783ea2828195b386c4fec5568cbd436d9764be2babb9d99fcce87fdb0065b31": {
+    "response": "Deciding whether to accept a merchant's offer or continue with a chargeback is a personal decision, and I cannot provide legal or financial advice regarding the waiver they have asked you to sign. However, I can provide information on how the dispute process works. A chargeback is a reversal of a transaction value by the card issuer. Please be aware that if you choose to continue with your existing dispute, you should coordinate directly with your bank or card issuer, as they are the ones managing the case and will require detailed information to resolve it. You can reach them using the contact number found on your card. If you have questions about the specific status of your case, your issuer is the best point of contact.",
+    "justification": "The user is asking for financial and legal advice regarding a settlement offer from a merchant. As a support agent, I must remain neutral and cannot advise on whether to sign a waiver or accept a settlement. I have provided information on the nature of chargebacks and directed the user to their card issuer for case-specific guidance, as supported by data/visa/support.md and data/visa/support/small-business/dispute-resolution.md.",
+    "source_documents": [
+      "data/visa/support/small-business/dispute-resolution.md",
+      "data/visa/support.md"
+    ],
+    "actions_taken": []
   }
 }

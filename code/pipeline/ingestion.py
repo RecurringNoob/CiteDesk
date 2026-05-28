@@ -3,6 +3,10 @@
 
 This module provides the run_stage_1 async function, which parses raw CSV rows
 into structured, tokenized, and language-detected TicketState dictionaries.
+
+V2 changes vs V1:
+- langdetect.DetectorFactory.seed = 0 added for full determinism.
+- threat_type field initialised in TicketState (new V2 field from safety.py).
 """
 
 import json
@@ -10,6 +14,12 @@ import logging
 from typing import Any, Dict, List
 
 import langdetect
+from langdetect import DetectorFactory
+
+# Fix (V2): seed langdetect for deterministic language detection on every run.
+# Without this, short or multilingual texts can produce different lang codes
+# across runs — breaking the determinism guarantee.
+DetectorFactory.seed = 0
 
 # Resilient imports for PIIVault class
 try:
@@ -56,6 +66,8 @@ async def run_stage_1(csv_row: Dict[str, Any], pii_vault: PIIVault) -> Dict[str,
     combined_text = "\n".join(formatted_turns)
 
     # 3. Detect primary language with langdetect (fallback to 'en')
+    # DetectorFactory.seed = 0 (set at module level) ensures identical results
+    # on every run, including for short multilingual texts.
     if combined_text.strip():
         try:
             langs = langdetect.detect_langs(combined_text)
@@ -81,9 +93,10 @@ async def run_stage_1(csv_row: Dict[str, Any], pii_vault: PIIVault) -> Dict[str,
         "company_csv": str(csv_row.get("Company") or csv_row.get("company") or "Unknown").strip(),
         "language": lang,
         "pii_detected": pii_detected,
-        
+
         # Initialize subsequent pipeline fields
         "is_adversarial": None,
+        "threat_type": None,       # V2: replaces adversarial_type (4-value enum → 7-value enum)
         "request_type": None,
         "product_area": None,
         "risk_level": None,

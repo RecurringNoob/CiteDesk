@@ -3,6 +3,11 @@
 
 This module provides the run_stage_5 function, which implements a deterministic
 rules-based escalation truth table before response generation.
+
+V2 changes vs V1:
+- SECURITY_BLOCK passthrough: tickets already marked SECURITY_BLOCK by the
+  safety stage bypass the entire gate (safety actions, truth table, backfill)
+  since they are handled by a separate InfoSec flow and must not be mutated.
 """
 
 import logging
@@ -157,6 +162,9 @@ def _inject_safety_actions(state: Dict[str, Any]) -> None:
 def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
     """Evaluates the ticket state against a deterministic escalation truth table.
 
+    V2: SECURITY_BLOCK tickets bypass this gate entirely — they are handled by
+    a separate InfoSec flow and must not have their status or actions mutated.
+
     Args:
         state: The current TicketState dictionary.
 
@@ -165,14 +173,22 @@ def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
     """
     logger.debug("Running Stage 5 Escalation Gate...")
 
+    # ── V2: SECURITY_BLOCK passthrough ───────────────────────────────────────
+    # These tickets were hard-stopped by the safety stage (PROMPT_INJECTION,
+    # EXFILTRATION, SOCIAL_ENGINEERING). They bypass all gate logic, safety
+    # action injection, and escalate_to_human backfill — their state is frozen.
+    if state.get("status") == "SECURITY_BLOCK":
+        logger.debug("SECURITY_BLOCK status detected. Bypassing escalation gate entirely.")
+        return state
+
     # Inject safety-critical actions before any escalation/reply logic
     # so they are never skipped for already-escalated tickets (Bugs 7 & 10).
     _inject_safety_actions(state)
 
-    # 1. If status is already escalated, return immediately
+    # 1. If status is already escalated (e.g. API failure in Stage 2/3),
+    #    back-fill escalate_to_human if missing and return immediately.
     if state.get("status") == "escalated":
         logger.debug("Ticket was already escalated earlier in the pipeline. Returning state.")
-        # Back-fill escalate_to_human if upstream stages did not inject it.
         already_has_escalate = any(
             a.get("action") == "escalate_to_human"
             for a in state["actions_taken"]
