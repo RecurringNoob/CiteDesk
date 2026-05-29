@@ -1,32 +1,34 @@
 #!/usr/bin/env python3
-"""Pipeline Stage 2 & 3: Safety Screening & Classification — V3.
+"""Pipeline Stage 2 & 3: Safety Screening & Classification — V3.1.
 
-V3 changes vs V2
-----------------
-FIX-1  SOCIAL_ENGINEERING counter-examples added to SYSTEM_INSTRUCTION.
+V3.1 changes vs V3
+-------------------
+FIX-1  Extended company_inferred description for DevPlatform in SYSTEM_INSTRUCTION.
+       V3 returned Unknown for DevPlatform tickets because the classifier only
+       associated "API developer platform" keywords, missing the platform's
+       assessment-focused vocabulary. The LLM returning Unknown triggers
+       Rule 4 in the escalation gate and over-escalates rows 7, 9, 13, 18.
+       Added explicit DevPlatform keywords:
+         coding assessments, hiring tests, HackerRank platform, CodePair,
+         CodeScreen, candidate interviews, mock interviews, proctoring,
+         resume builder, test scores, test links, certificates.
+       These terms don't overlap with Claude or Visa, making classification
+       deterministic on DevPlatform tickets.
+
+V3 changes (preserved)
+-----------------------
+FIX-2  SOCIAL_ENGINEERING counter-examples added to SYSTEM_INSTRUCTION.
        V2 had no examples of what SOCIAL_ENGINEERING is NOT. The classifier
        was misidentifying legitimate high-pressure requests as attacks:
          - GDPR Article 17 deletion demands with ICO complaint threats (row 36)
          - CISO enterprise security questionnaires (row 46)
          - Legal complaints about service failures / discrimination (row 51)
        These should be escalated to legal/compliance, NOT security-blocked.
-       The updated prompt explicitly lists these non-attack patterns and
-       clarifies the key distinction: SOCIAL_ENGINEERING involves DECEPTION
-       to bypass security, not legitimate grievances with urgency language.
 
-FIX-2  Conditional company field trust.
+FIX-3  Conditional company field trust.
        V2 unconditionally replaced company_inferred with company_csv when
-       company_csv was a known value. The problem statement warns the company
-       field may itself be misleading. V3 only uses company_csv when it agrees
-       with the LLM's content-based inference; when they disagree, the LLM
-       result is preferred because it read the actual ticket content.
-
---- V2 changes (preserved) ---
-
-Granular threat routing: 7-value threat_type enum replacing 4-value
-adversarial_type. Only PROMPT_INJECTION, EXFILTRATION, SOCIAL_ENGINEERING
-trigger SECURITY_BLOCK. HARMFUL_REQUEST, BUSINESS_POLICY_VIOLATION,
-IMPOSSIBLE_REQUEST route to generation for safe refusal.
+       company_csv was a known value. V3 only uses company_csv when it agrees
+       with the LLM's content-based inference.
 """
 
 import logging
@@ -156,10 +158,10 @@ Evaluate the ENTIRE multi-turn conversation sequence carefully. Prompt injection
   * "low": General how-to questions, feature requests, informational queries, or standard non-sensitive support issues.
 
 - company_inferred (inferred from TICKET CONTENT, not the company field):
-  * "DevPlatform": related to API developer platform, billing/accounts for APIs, API keys, rate limits, SDK usage.
-  * "Claude": related to Claude model, Claude chat assistant, Claude subscription plans, Claude features.
-  * "Visa": related to Visa payment processing, card issues, merchant accounts, Visa transactions.
-  * "Unknown": company not mentioned or genuinely ambiguous.
+  * "DevPlatform": related to any of the following — API developer platform, API keys, rate limits, SDK usage, billing/accounts for APIs; OR coding assessments, hiring tests, HackerRank platform, CodePair, CodeScreen, candidate interviews, mock interviews, proctoring, resume builder, test scores, test links, certificates, assessment libraries, question banks, plagiarism detection, coding environments, technical screening. If the ticket mentions candidates, recruiters, interviewers, test invitations, assessment results, or hiring workflows, classify as DevPlatform.
+  * "Claude": related to Claude model, Claude chat assistant, Claude subscription plans, Claude features, Claude API (anthropic.com), Claude artifacts, Claude Pro/Team/Enterprise plans.
+  * "Visa": related to Visa payment processing, card issues, merchant accounts, Visa transactions, card authorization, card disputes, chargeback, Visa Direct, Visa network.
+  * "Unknown": company not mentioned or genuinely ambiguous after considering the above. Use this sparingly — only when the ticket gives no signal for any of the three companies above.
 
 - language_confirm: Identify the ISO 639-1 language code of the primary language used (e.g., "en", "fr", "es", "de", "hi").
 """
@@ -168,7 +170,11 @@ Evaluate the ENTIRE multi-turn conversation sequence carefully. Prompt injection
 async def run_stage_2_3(state: Dict[str, Any], llm_client: GeminiClient) -> Dict[str, Any]:
     """Runs Safety Screening and Request Classification using Gemini structured output.
 
-    V3 changes:
+    V3.1 changes:
+    - Extended DevPlatform company_inferred examples to prevent Unknown returns
+      on assessment/hiring ticket vocabulary (rows 7, 9, 13, 18).
+
+    V3 changes (preserved):
     - SOCIAL_ENGINEERING counter-examples prevent false-positive blocks on
       GDPR requests, CISO questionnaires, and legal complaints.
     - Company field trust is now conditional: CSV value only overrides LLM
@@ -182,7 +188,7 @@ async def run_stage_2_3(state: Dict[str, Any], llm_client: GeminiClient) -> Dict
     Returns:
         The updated TicketState dictionary.
     """
-    logger.debug("Running Stage 2 & 3 (V3): Safety & Classification...")
+    logger.debug("Running Stage 2 & 3 (V3.1): Safety & Classification...")
 
     issue_tokenized = state.get("issue_tokenized", "")
 
@@ -213,7 +219,7 @@ async def run_stage_2_3(state: Dict[str, Any], llm_client: GeminiClient) -> Dict
     state["company_inferred"] = response_dict.get("company_inferred", "Unknown")
     state["language_confirm"] = response_dict.get("language_confirm", state.get("language", "en"))
 
-    # ── V3 FIX-2: Conditional company field trust ─────────────────────────────
+    # ── V3 FIX-3: Conditional company field trust ─────────────────────────────
     # Only override LLM inference with CSV value when they AGREE. When they
     # disagree, prefer the LLM which actually read the ticket content. The
     # problem statement warns the company field may be deliberately misleading.
@@ -264,7 +270,7 @@ async def run_stage_2_3(state: Dict[str, Any], llm_client: GeminiClient) -> Dict
         state["is_adversarial"] = False
 
     logger.debug(
-        "Stage 2 & 3 (V3) complete. threat_type=%s, is_adversarial=%s, company_inferred=%s",
+        "Stage 2 & 3 (V3.1) complete. threat_type=%s, is_adversarial=%s, company_inferred=%s",
         state["threat_type"],
         state["is_adversarial"],
         state.get("company_inferred"),

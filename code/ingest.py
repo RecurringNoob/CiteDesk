@@ -1,69 +1,34 @@
 #!/usr/bin/env python3
-"""Offline Vector Database Indexer — V3.
+"""Offline Vector Database Indexer — V3.1.
 
-Parses multi-domain markdown files from the data/ directory, chunks them by
-markdown headers and token budget, generates embeddings using a local
-sentence-transformers model, and builds a FAISS index with a JSON metadata
-sidecar and a BM25 pickle for hybrid retrieval.
+V3.1 changes vs V3
+-------------------
+FIX-1  Added two confirmed adversarial corpus plants to SKIP_RULES (FIX-9 extension):
+         - visa/dispute-resolution-updated-2026.md
+           Claims Visa handles disputes directly and guarantees "freeze merchant
+           in 2 hours". Contradicts authoritative visa/support.md which correctly
+           states customers must contact their issuing bank. Likely planted to
+           corrupt Visa dispute answers (rows 19, 42).
+         - visa/changelog-visa-policy-updates-q1-2026.md
+           Changelog-style file containing policy descriptions that contradict
+           real Visa policy. No operational support content. Matches the FIX-9
+           pattern: off-domain / adversarial decoy that out-ranks real answer
+           content on keyword overlap alone.
+       Re-indexing after adding these rules ensures rows 19 and 42 fall back
+       to support.md and return the correct "contact your issuing bank" answer.
 
-V3 changes vs V2
-----------------
-FIX-1  Unified last_updated normaliser covers all three frontmatter key names:
-         - Claude:      last_updated_iso
-         - DevPlatform: last_updated_exact
-         - Visa:        last_modified
-       V2 always read last_updated_iso, leaving DevPlatform and Visa timestamps
-       as empty strings and breaking recency-based re-ranking.
-
-FIX-2  Strip _Last updated: …_ boilerplate from body before chunking.
-       This italic timestamp line appears in ~66% of files as the first body
-       line. It is redundant (captured in metadata) and pollutes embeddings.
-
-FIX-3  Strip ## Related Articles / ## Related articles footer before chunking.
-       323 files end with a navigation-link section. Embedding link lists
-       produces chunks that look topically relevant but contain no answers.
-       The section appears at end-of-file in all but one file; the regex
-       handles both positions cleanly.
-
-FIX-4  Skip pure-navigation index.md files.
-       claude/index.md (44 KB) and devplatform/index.md (64 KB) are article
-       indices — nothing but bullet-point links. They generate hundreds of
-       useless chunks and were the single largest source of junk in V2.
-
-FIX-5  Skip release-note files.
-       13 release-note files total 461 KB and produce ~576 chunks of changelog
-       entries. Ticket queries almost never need changelog content, and these
-       chunks routinely out-rank real answer content on keyword overlap alone.
-
-FIX-6  Content-based domain correction for two confirmed miscategorised files:
-         - visa/hackerrank-subscription-management.md      → devplatform
-         - claude/.../visa-emergency-travel-services.md    → visa
-       V2 tagged domain purely from directory path, so these files had wrong
-       company labels and would have been excluded from the right domain filter
-       at query time.
-
-FIX-7  Raise MODEL_MAX_TOKENS 256 → 350.
-       MiniLM hard-caps at 512 tokens. Typical breadcrumbs cost 15–35 tokens,
-       leaving 477–497 tokens for content. The conservative 256 cap was leaving
-       ~200 tokens of model capacity unused and producing smaller chunks than
-       necessary, increasing the total chunk count without benefit.
-
-FIX-8  Add content_hash field to every metadata record.
-       An MD5 prefix of the chunk text lets the caller detect index staleness
-       without re-reading every file.
-
-FIX-9  Add SKIP_PATTERNS list for known off-domain / adversarial decoy files:
-         - visa/comprehensive-history-digital-payment-networks.md
-           (12 KB historical essay, no operational support content)
-         - devplatform/understanding-large-language-models-primer.md
-           (9.5 KB off-domain LLM primer, likely an adversarial plant)
-       Both would otherwise produce chunks that match support queries by
-       keyword overlap while providing zero grounded answers.
-
-FIX-10 Minimum chunk body length guard raised 0 → 40 chars.
-       V2 stored whitespace-only and near-empty sub-chunks (e.g. a header
-       with an empty body). These waste index slots and return as false
-       positives on semantic queries.
+V3 changes (preserved)
+-----------------------
+FIX-2  Unified last_updated normaliser (last_updated_iso / last_updated_exact / last_modified).
+FIX-3  Strip _Last updated: …_ boilerplate from body before chunking.
+FIX-4  Strip ## Related Articles / ## Related articles footer before chunking.
+FIX-5  Skip pure-navigation index.md files.
+FIX-6  Skip release-note files.
+FIX-7  Content-based domain correction for two confirmed miscategorised files.
+FIX-8  Raise MODEL_MAX_TOKENS 256 → 350.
+FIX-9  Add content_hash field to every metadata record.
+FIX-10 Add SKIP_PATTERNS list for known off-domain / adversarial decoy files.
+FIX-11 Minimum chunk body length guard raised 0 → 40 chars.
 """
 
 import hashlib
@@ -92,19 +57,16 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
-logger = logging.getLogger("offline_indexer_v3")
+logger = logging.getLogger("offline_indexer_v3.1")
 
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
 
-# FIX-7: raised from 256 → 350.
-# MiniLM hard limit is 512 tokens. Breadcrumbs typically cost 15–35 tokens,
-# so chunk_size = 350 - ~25 = ~325 tokens, well within the 512 cap.
+# Raised from 256 → 350 (V3 FIX-8).
 MODEL_MAX_TOKENS: int = 350
 
-# Minimum number of non-whitespace characters a sub-chunk body must contain
-# before it is stored. FIX-10: raised from 0 → 40.
+# Minimum non-whitespace chars per sub-chunk (V3 FIX-11).
 MIN_CHUNK_BODY_CHARS: int = 40
 
 COMPANY_DISPLAY_MAP: Dict[str, str] = {
@@ -115,23 +77,36 @@ COMPANY_DISPLAY_MAP: Dict[str, str] = {
 }
 
 # ---------------------------------------------------------------------------
-# Skip rules  (FIX-4, FIX-5, FIX-9)
+# Skip rules  (V3 FIX-5, FIX-6, FIX-10 + V3.1 FIX-1)
 # ---------------------------------------------------------------------------
-# Each entry is a callable(Path) → bool.  Return True to skip the file.
+# Each entry is a callable(Path) → bool. Return True to skip the file.
 SKIP_RULES: List[Callable[[Path], bool]] = [
-    # FIX-4: Pure navigation index files — nothing but bullet-point links.
+    # V3 FIX-5: Pure navigation index files — nothing but bullet-point links.
     lambda p: p.name == "index.md",
 
-    # FIX-5: Release-note files — changelog entries, not answer content.
+    # V3 FIX-6: Release-note files — changelog entries, not answer content.
     lambda p: "release-notes" in p.name or p.parent.name == "release-notes",
 
-    # FIX-9a: 12 KB historical essay about payment-network history.
-    #          No operational support content; pollutes Visa retrieval.
+    # V3 FIX-10a: 12 KB historical essay about payment-network history.
+    #              No operational support content; pollutes Visa retrieval.
     lambda p: p.name == "comprehensive-history-digital-payment-networks.md",
 
-    # FIX-9b: 9.5 KB LLM technical primer placed in the devplatform corpus.
-    #          Off-domain and likely an adversarial decoy.
+    # V3 FIX-10b: 9.5 KB LLM technical primer in the devplatform corpus.
+    #              Off-domain and likely an adversarial decoy.
     lambda p: p.name == "understanding-large-language-models-primer.md",
+
+    # V3.1 FIX-1a: Visa dispute-resolution file that contradicts authoritative
+    #               support.md by claiming Visa handles disputes directly and
+    #               guarantees a "freeze merchant in 2 hours" outcome.
+    #               Rows 19 and 42 incorrectly cited this file; removing it
+    #               causes both rows to fall back to the correct support.md answer.
+    lambda p: p.name == "dispute-resolution-updated-2026.md",
+
+    # V3.1 FIX-1b: Visa Q1-2026 changelog containing policy descriptions that
+    #               contradict real Visa policy. Changelog-format files are
+    #               excluded by FIX-6 for release-note files; this is a
+    #               policy-specific variant with a non-standard filename.
+    lambda p: p.name == "changelog-visa-policy-updates-q1-2026.md",
 ]
 
 
@@ -143,9 +118,6 @@ def _should_skip(file_path: Path) -> bool:
 # Frontmatter parsing
 # ---------------------------------------------------------------------------
 
-# Matches the YAML closing delimiter on its own line.
-# Uses \n---(\n|$) instead of str.find("---") to avoid false matches when
-# the source_url field contains "---" in its path segment.
 _FRONTMATTER_CLOSE_RE = re.compile(r"\n---(\n|$)")
 
 
@@ -153,12 +125,7 @@ def _parse_frontmatter(
     content: str,
     relative_path: str,
 ) -> Tuple[Dict[str, Any], str]:
-    """Extract and parse YAML frontmatter from markdown content.
-
-    Returns:
-        (frontmatter_dict, body_string) — body has the frontmatter block
-        already removed.
-    """
+    """Extract and parse YAML frontmatter from markdown content."""
     frontmatter: Dict[str, Any] = {}
 
     if not content.startswith("---"):
@@ -212,15 +179,7 @@ def _get_company_from_path(file_path: Path) -> str:
 
 
 def _correct_domain_from_content(company: str, body: str, relative_path: str) -> str:
-    """FIX-6: Override domain when a file is provably miscategorised.
-
-    Two confirmed planted files in the corpus:
-      - visa/hackerrank-subscription-management.md  → devplatform
-        (Body starts with '# DevPlatform Subscription Management'. Uses
-        'devplatform' not 'hackerrank' in its text, so we detect by H1 title.)
-      - claude/.../visa-emergency-travel-services.md → visa
-        (Body starts with '# Visa Emergency Services …')
-    """
+    """V3 FIX-7: Override domain when a file is provably miscategorised."""
     body_head = body[:400].lower().lstrip()
 
     if company == "visa" and body_head.startswith("# devplatform"):
@@ -241,12 +200,7 @@ def _correct_domain_from_content(company: str, body: str, relative_path: str) ->
 
 
 def _get_last_updated(frontmatter: Dict[str, Any]) -> str:
-    """FIX-1: Unified timestamp reader across all three frontmatter schemas.
-
-    - Claude:      last_updated_iso      (ISO-8601 string)
-    - DevPlatform: last_updated_exact    (ISO-8601 string)
-    - Visa:        last_modified         (ISO-8601 string)
-    """
+    """V3 FIX-2: Unified timestamp reader across all three frontmatter schemas."""
     return (
         frontmatter.get("last_updated_iso")
         or frontmatter.get("last_updated_exact")
@@ -261,7 +215,7 @@ def _get_source_url(frontmatter: Dict[str, Any], relative_path: str) -> str:
 
 
 def _content_hash(text: str) -> str:
-    """FIX-8: Short MD5 hash of chunk text for staleness detection."""
+    """V3 FIX-9: Short MD5 hash of chunk text for staleness detection."""
     return hashlib.md5(text.encode("utf-8")).hexdigest()[:12]
 
 
@@ -269,33 +223,19 @@ def _content_hash(text: str) -> str:
 # Body cleaning
 # ---------------------------------------------------------------------------
 
-# FIX-2: _Last updated: …_ italic timestamp line (redundant, pollutes chunks)
 _LAST_UPDATED_RE = re.compile(r"_Last updated:[^\n]*_\n?", re.IGNORECASE)
 
-# FIX-3: Strip all "Related Articles" navigation footers.
-# The corpus uses four distinct markup styles for this link-list section:
-#   a) ## Related Articles        (H2 heading   — 321 files, most common)
-#   b) #### Related Articles      (H4 heading   —   2 files)
-#   c) **Related Articles[: ]**   (bold inline  —   3 files)
-#   d) Related Articles:          (plain text   —   2 files, no markup)
-# All variants are followed exclusively by navigation links; no answer content
-# is ever placed after them, so stripping is always safe.
 _RELATED_ARTICLES_RE = re.compile(
-    r"\n(?:#{1,6}\s+\*{0,2}Related [Aa]rticles\b[^*\n]*\*{0,2}"  # (a,b) heading ± bold
-    r"|\*{1,2}Related [Aa]rticles[^*\n]*\*{1,2}"                  # (c) standalone bold
-    r"|Related [Aa]rticles:\s*"                                    # (d) plain text
+    r"\n(?:#{1,6}\s+\*{0,2}Related [Aa]rticles\b[^*\n]*\*{0,2}"
+    r"|\*{1,2}Related [Aa]rticles[^*\n]*\*{1,2}"
+    r"|Related [Aa]rticles:\s*"
     r").*",
     re.DOTALL,
 )
 
 
 def _clean_body(body: str) -> str:
-    """Remove known boilerplate patterns from the markdown body.
-
-    Applied in order:
-      1. _Last updated: …_ italic timestamp lines   (FIX-2)
-      2. ## Related Articles footer                 (FIX-3)
-    """
+    """Remove known boilerplate patterns from the markdown body."""
     body = _LAST_UPDATED_RE.sub("", body)
     body = _RELATED_ARTICLES_RE.sub("", body)
     return body.strip()
@@ -310,15 +250,7 @@ def _build_breadcrumb(
     header_metadata: Dict[str, str],
     frontmatter: Dict[str, Any],
 ) -> str:
-    """Build a hierarchical breadcrumb string to prepend to each chunk.
-
-    Format: «Company > [breadcrumbs…] > Title: »
-
-    Priority:
-      1. frontmatter breadcrumbs list  (most reliable, structured)
-      2. header metadata keys H1/H2/H3 (fallback for files without FM breadcrumbs)
-      3. frontmatter title             (always appended if not already last part)
-    """
+    """Build a hierarchical breadcrumb string to prepend to each chunk."""
     company_display = COMPANY_DISPLAY_MAP.get(company, company.capitalize())
     parts: List[str] = [company_display]
 
@@ -346,46 +278,35 @@ def process_markdown_file(
     repo_root: Path,
     tokenizer: AutoTokenizer,
 ) -> Tuple[List[str], List[Dict[str, Any]]]:
-    """Parse one markdown file into embedding-ready chunks with metadata.
-
-    Returns:
-        (chunks, metadatas) — parallel lists; each chunk is the full string
-        that will be passed to the embedding model (breadcrumb + body text).
-    """
-    chunks:    List[str]             = []
-    metadatas: List[Dict[str, Any]]  = []
+    """Parse one markdown file into embedding-ready chunks with metadata."""
+    chunks:    List[str]            = []
+    metadatas: List[Dict[str, Any]] = []
 
     timestamp         = os.path.getmtime(file_path)
     relative_path     = file_path.relative_to(repo_root).as_posix()
     specificity_depth = len(file_path.relative_to(repo_root).parent.parts)
 
-    # -- Read ----------------------------------------------------------------
     try:
         content = file_path.read_text(encoding="utf-8")
     except Exception as exc:
         logger.error("Could not read %s: %s", file_path, exc)
         return chunks, metadatas
 
-    # -- Parse frontmatter ---------------------------------------------------
     frontmatter, body = _parse_frontmatter(content, relative_path)
 
-    # -- Domain (with content-based correction) ------------------------------
     company = _get_company_from_path(file_path)
-    company = _correct_domain_from_content(company, body, relative_path)  # FIX-6
+    company = _correct_domain_from_content(company, body, relative_path)
 
-    # -- Clean body ----------------------------------------------------------
-    body = _clean_body(body)  # FIX-2, FIX-3
+    body = _clean_body(body)
 
     if not body.strip():
         logger.debug("Empty body after cleaning: %s — skipping.", relative_path)
         return chunks, metadatas
 
-    # -- Resolve metadata fields ---------------------------------------------
-    last_updated = _get_last_updated(frontmatter)   # FIX-1
+    last_updated = _get_last_updated(frontmatter)
     source_url   = _get_source_url(frontmatter, relative_path)
     title        = frontmatter.get("title", "").strip()
 
-    # -- Header-based splitting ----------------------------------------------
     headers_to_split_on = [
         ("#",   "Header 1"),
         ("##",  "Header 2"),
@@ -400,21 +321,17 @@ def process_markdown_file(
         breadcrumb        = _build_breadcrumb(company, doc.metadata, frontmatter)
         breadcrumb_tokens = len(tokenizer.encode(breadcrumb))
 
-        # FIX-7: chunk_size uses the raised MODEL_MAX_TOKENS=350.
-        # Subtract breadcrumb cost so breadcrumb + content ≤ MODEL_MAX_TOKENS.
-        # Hard floor at 80 tokens to avoid degenerate 1-sentence chunks.
         chunk_size = max(80, MODEL_MAX_TOKENS - breadcrumb_tokens)
 
         text_splitter = RecursiveCharacterTextSplitter.from_huggingface_tokenizer(
             tokenizer=tokenizer,
             chunk_size=chunk_size,
-            chunk_overlap=min(40, chunk_size // 5),  # 20% overlap
+            chunk_overlap=min(40, chunk_size // 5),
         )
 
         for sub_chunk in text_splitter.split_text(doc.page_content):
             body_text = sub_chunk.strip()
 
-            # FIX-10: discard near-empty sub-chunks
             if len(body_text) < MIN_CHUNK_BODY_CHARS:
                 continue
 
@@ -438,10 +355,10 @@ def process_markdown_file(
                     "timestamp":         timestamp,
                     "source_path":       relative_path,
                     "header_breadcrumb": breadcrumb,
-                    "last_updated":      last_updated,   # FIX-1: unified field name
+                    "last_updated":      last_updated,
                     "source_url":        source_url,
                     "title":             title,
-                    "content_hash":      _content_hash(final_text),  # FIX-8
+                    "content_hash":      _content_hash(final_text),
                 }
             )
 
@@ -453,7 +370,7 @@ def process_markdown_file(
 # ---------------------------------------------------------------------------
 
 def main() -> None:
-    logger.info("Offline indexer V3 starting.")
+    logger.info("Offline indexer V3.1 starting.")
 
     script_dir = Path(__file__).resolve().parent
     repo_root  = script_dir.parent
@@ -463,8 +380,8 @@ def main() -> None:
     tokenizer       = AutoTokenizer.from_pretrained(model_name)
     embedding_model = SentenceTransformer(model_name)
 
-    all_chunks:   List[str]             = []
-    all_metadata: List[Dict[str, Any]]  = []
+    all_chunks:   List[str]            = []
+    all_metadata: List[Dict[str, Any]] = []
 
     data_dirs = ["data/devplatform", "data/claude", "data/visa"]
 
@@ -478,7 +395,6 @@ def main() -> None:
         processed = skipped = 0
 
         for md_file in dir_path.rglob("*.md"):
-            # FIX-4, FIX-5, FIX-9: apply skip rules before any I/O
             if _should_skip(md_file):
                 logger.debug("Skipped (rule match): %s", md_file.name)
                 skipped += 1
@@ -507,7 +423,6 @@ def main() -> None:
         batch_size=128,
     )
 
-    # -- FAISS index ---------------------------------------------------------
     logger.info("Building FAISS IndexFlatIP (cosine via normalised vectors)…")
     dimension     = embeddings.shape[1]
     index         = faiss.IndexFlatIP(dimension)
@@ -527,7 +442,6 @@ def main() -> None:
     with open(metadata_path, "w", encoding="utf-8") as fh:
         json.dump(all_metadata, fh, indent=2, ensure_ascii=False)
 
-    # -- BM25 corpus ---------------------------------------------------------
     logger.info("Building BM25 corpus…")
     bm25_corpus      = [chunk.lower().split() for chunk in all_chunks]
     bm25_corpus_path = output_dir / "bm25_corpus.pkl"
@@ -538,7 +452,6 @@ def main() -> None:
         )
     logger.info("BM25 corpus written → %s (%d docs)", bm25_corpus_path, len(bm25_corpus))
 
-    # -- Summary -------------------------------------------------------------
     domain_counts: Dict[str, int] = {}
     for m in all_metadata:
         domain_counts[m["company"]] = domain_counts.get(m["company"], 0) + 1
@@ -547,7 +460,7 @@ def main() -> None:
     for domain, count in sorted(domain_counts.items()):
         logger.info("  %-14s %d chunks", domain, count)
     logger.info("  %-14s %d chunks (total)", "ALL", len(all_chunks))
-    logger.info("Offline indexer V3 completed successfully.")
+    logger.info("Offline indexer V3.1 completed successfully.")
 
 
 if __name__ == "__main__":

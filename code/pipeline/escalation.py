@@ -1,33 +1,34 @@
 #!/usr/bin/env python3
-"""Pipeline Stage 5: Escalation Gate — V3.
+"""Pipeline Stage 5: Escalation Gate — V3.1.
 
-V3 changes vs V2.1
+V3.1 changes vs V3
 -------------------
-FIX-1  Rule 7 threshold split by risk level.
-       V2.1 escalated ANY ticket with confidence < 0.5 regardless of risk,
-       catching 7–9 medium/low-risk tickets that were perfectly answerable
-       (rows 2, 8, 10, 52, 58, 60, 76, 86, 89).
-       V3 calibrates the threshold per risk level:
-         low    → 0.30  (lenient; low-risk tickets rarely need human review)
-         medium → 0.45  (moderate; borderline answers need solid grounding)
-         high   → already covered by Rule 2 (threshold now 0.55)
-         critical → already covered by Rule 1 (always escalate)
+FIX-1  Expanded compromise_signals in _inject_safety_actions.
+       V3 missed three signal phrases that clearly indicate account takeover:
+         - "identity theft" / "identity has been stolen" (row 16)
+         - "unauthorized transaction" / "unauthorized charge" (row 33)
+         - "someone has been making" / "suspicious charge" (row 47)
+       Extended list now covers the full tool-spec description:
+       "Use when identity theft or account compromise is suspected."
 
-FIX-2  Rule 2 threshold lowered 0.60 → 0.55.
-       Works in tandem with confidence.py V3 high-risk multiplier change
-       (0.85 → 0.90). A well-grounded high-risk answer now scores
-       base × 0.90 = ~0.63, clearing the 0.55 threshold and avoiding the
-       wrong escalation that previously fired at < 0.60.
+FIX-2  Rule 4 CSV company tiebreaker.
+       When company_inferred == Unknown but company_csv is a known value that
+       matches one of the retrieved corpora, use CSV as a tiebreaker rather
+       than escalating. Fixes over-escalation on rows 7, 9, 13, 18 where the
+       LLM returned Unknown conservatively but the CSV company was correct.
+       state["company_inferred"] is updated so downstream generation uses the
+       right company for its grounding response.
 
-FIX-3  Legal department routing — normalize product_area spaces to underscores.
-       The keyword check for 'data_privacy' failed when product_area was stored
-       as 'data privacy' (with a space) instead of 'data_privacy'. Adding
-       .replace(' ', '_') before the keyword check ensures correct routing.
+FIX-3  Human-readable escalation summary in _build_escalate_action.
+       Previous summaries read like internal logs ("Escalation Gate: Low
+       confidence (0.41)"). V3.1 injects product_area and a 120-char issue
+       snippet so human agents have immediate context.
 
---- V2 changes (preserved) ---
-
-SECURITY_BLOCK passthrough: tickets already marked SECURITY_BLOCK bypass
-the entire gate since they are handled by a separate InfoSec flow.
+V3 changes (preserved)
+-----------------------
+FIX-4  Rule 7 threshold split by risk level.
+FIX-5  Rule 2 threshold lowered 0.60 → 0.55.
+FIX-6  Legal department routing — normalize product_area spaces to underscores.
 """
 
 import logging
@@ -45,8 +46,8 @@ def _build_escalate_action(
 ) -> Dict[str, Any]:
     """Builds a schema-valid escalate_to_human action dict.
 
-    Derives 'priority' from risk_level and 'department' from product_area/reason
-    keyword matching so the generated action passes Stage 6 schema validation.
+    V3.1 FIX-3: Summary now includes product_area and a 120-char issue snippet
+    for human agents, replacing the internal-log-style message from V3.
 
     Args:
         risk_level:   Ticket risk level (critical/high/medium/low).
@@ -67,7 +68,7 @@ def _build_escalate_action(
     }
     priority = priority_map.get((risk_level or "").lower(), "normal")
 
-    # FIX-3: Normalize spaces to underscores before keyword check so
+    # FIX-6: Normalize spaces to underscores before keyword check so
     # 'data privacy' (with space) matches 'data_privacy' in the keyword list.
     area_lower   = (product_area or "").lower().replace(" ", "_")
     reason_lower = (reason or "").lower()
@@ -94,12 +95,23 @@ def _build_escalate_action(
     else:
         department = "general"
 
+    # V3.1 FIX-3: Build a human-readable summary with area context + issue snippet.
+    # Human agents should know what the customer actually needs, not just internal
+    # diagnostic codes like "Low confidence (0.41) for medium-risk ticket".
+    issue_snippet = (issue_text or "")[:120].replace("\n", " ").strip()
+    area_label    = product_area or "unknown area"
+    human_summary = f"[{area_label}] {reason}"
+    if issue_snippet:
+        human_summary += f' | Customer said: "{issue_snippet}..."'
+    # Cap at 500 chars for schema compliance
+    human_summary = human_summary[:500]
+
     return {
         "action": "escalate_to_human",
         "parameters": {
             "priority":   priority,
             "department": department,
-            "summary":    reason,
+            "summary":    human_summary,
         },
     }
 
@@ -110,6 +122,9 @@ def _inject_safety_actions(state: Dict[str, Any]) -> None:
     Runs regardless of whether the ticket is being escalated or replied, so that
     safety tooling is never skipped for escalated tickets.
 
+    V3.1 FIX-1: Expanded compromise_signals to cover identity theft and
+    unauthorized transaction patterns missed in V3 (rows 16, 33, 47).
+
     Mutates state["actions_taken"] in place.
     """
     issue_text_lower = (state.get("issue_tokenized") or "").lower()
@@ -118,6 +133,8 @@ def _inject_safety_actions(state: Dict[str, Any]) -> None:
     state.setdefault("actions_taken", [])
 
     # --- lock_account: suspected account compromise ---
+    # V3.1 FIX-1: Added identity theft and unauthorized transaction signals.
+    # Tool spec says: "Use when identity theft or account compromise is suspected."
     compromise_signals = (
         "hacked",
         "unauthorized access",
@@ -126,6 +143,15 @@ def _inject_safety_actions(state: Dict[str, Any]) -> None:
         "someone logged in",
         "identity stolen",
         "account takeover",
+        # V3.1 additions:
+        "identity theft",           # row 16 — explicit phrase, exact spec language
+        "identity has been stolen", # row 16 — variant phrasing
+        "unauthorized transaction", # row 33 — card/account fraud signal
+        "unauthorized charge",      # row 33 — billing fraud signal
+        "someone has been making",  # row 47 — "someone has been making charges"
+        "suspicious charge",        # row 47 — broad fraud signal
+        "suspicious transaction",   # similar pattern
+        "fraud",                    # broad but appropriate for Visa account tickets
     )
     if any(sig in issue_text_lower for sig in compromise_signals):
         issue_tok    = state.get("issue_tokenized", "")
@@ -172,6 +198,10 @@ def _inject_safety_actions(state: Dict[str, Any]) -> None:
 def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
     """Evaluates the ticket state against a deterministic escalation truth table.
 
+    V3.1: Rule 4 now uses CSV company as a tiebreaker before escalating on
+    ambiguous multi-corpus results. Escalation summary now includes product_area
+    and issue snippet for human agents.
+
     V3: Rule 7 threshold split by risk level; Rule 2 threshold lowered to 0.55.
     V2: SECURITY_BLOCK tickets bypass this gate entirely.
 
@@ -181,7 +211,7 @@ def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
     Returns:
         The updated TicketState dictionary.
     """
-    logger.debug("Running Stage 5 Escalation Gate (V3)...")
+    logger.debug("Running Stage 5 Escalation Gate (V3.1)...")
 
     # ── SECURITY_BLOCK passthrough ───────────────────────────────────────────
     if state.get("status") == "SECURITY_BLOCK":
@@ -226,7 +256,7 @@ def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
         reason = "Critical risk level detected."
 
     # Rule 2: risk_level == high AND confidence < 0.55
-    # V3 FIX-2: threshold lowered 0.60 → 0.55 (works with confidence.py V3
+    # V3 FIX-5: threshold lowered 0.60 → 0.55 (works with confidence.py V3
     # high-risk multiplier change 0.85 → 0.90 so grounded high-risk answers clear).
     elif risk_level == "high" and (confidence_score is None or confidence_score < 0.55):
         escalate = True
@@ -238,11 +268,32 @@ def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
         reason = "No grounding source documents retrieved."
 
     # Rule 4: company_inferred == Unknown AND top chunks span >1 company
+    # V3.1 FIX-2: Before escalating, check whether company_csv is a known value
+    # that matches one of the retrieved corpora. If so, use it as a tiebreaker
+    # and update company_inferred so downstream generation uses the right corpus.
     elif company_inferred == "Unknown" and len(chunks) > 0:
         companies = {c.get("company") for c in chunks if c.get("company")}
         if len(companies) > 1:
-            escalate = True
-            reason = f"Ambiguous company domain spanning multiple corpora: {list(companies)}."
+            csv_co = (state.get("company_csv") or "Unknown").lower()
+            matched_companies_lower = {c.lower() for c in companies}
+
+            if csv_co in matched_companies_lower:
+                # CSV company matches one of the corpora — trust it as tiebreaker.
+                # Update company_inferred so generation retrieves from the right corpus.
+                resolved = next(
+                    c for c in companies
+                    if c.lower() == csv_co
+                )
+                logger.info(
+                    "Rule 4 override: CSV company '%s' matches one corpus (%s) "
+                    "— not escalating. Updating company_inferred.",
+                    csv_co, resolved,
+                )
+                state["company_inferred"] = resolved
+                company_inferred = resolved  # keep local variable in sync
+            else:
+                escalate = True
+                reason = f"Ambiguous company domain spanning multiple corpora: {list(companies)}."
 
     # Rule 5: product_area is unknown/None
     elif product_area in ["unknown", "Unknown", None]:
@@ -254,7 +305,7 @@ def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
         escalate = True
         reason = f"Sensitive PII detected on a {risk_level} risk ticket."
 
-    # Rule 7: Low confidence — threshold split by risk level (V3 FIX-1).
+    # Rule 7: Low confidence — threshold split by risk level (V3 FIX-4).
     # low    → escalate below 0.30  (was unconditional 0.50)
     # medium → escalate below 0.45  (was unconditional 0.50)
     # high/critical → covered by Rules 1 & 2 above, should not reach here

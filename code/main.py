@@ -13,6 +13,14 @@ Environment variables (see .env.example):
     DEV_MODE        – "true" (default, 15 RPM) | "false" (900 RPM)
     MAX_CONCURRENCY – max simultaneous tickets processed (default: 20)
 
+V3 changes vs V2:
+- Pre-warm FAISS + BM25 + sentence-transformer before batch (FIX-1: execution time).
+  The module-level cache in retrieval.py means subsequent per-ticket calls are
+  instant lookups, but only if the first load happens in the main process before
+  concurrent coroutines fan out.
+- Stage 4 embedding is now offloaded to run_in_executor (in retrieval.py) so
+  CPU-bound model.encode() no longer blocks the event loop during Gemini I/O.
+
 V2 changes vs V1:
 - Stage 0 (heuristic sanitizer) wired in before Stage 1.
 - Retrieval/confidence skip gate updated: skips on is_adversarial OR SECURITY_BLOCK.
@@ -60,7 +68,7 @@ if _dotenv_path.exists():
 from pipeline.sanitizer import run_stage_0          # V2: new pre-LLM noise gate
 from pipeline.ingestion import run_stage_1
 from pipeline.safety import run_stage_2_3
-from pipeline.retrieval import run_stage_4
+from pipeline.retrieval import run_stage_4, _get_resources  # V3: import _get_resources for pre-warm
 from pipeline.confidence import calculate_confidence
 from pipeline.escalation import run_stage_5
 from pipeline.generation import run_stage_7
@@ -264,7 +272,7 @@ async def run_batch(
 # ---------------------------------------------------------------------------
 async def main() -> None:
     logger.info("═" * 60)
-    logger.info("MLE Hiring Challenge — Support Ticket Agent  [V2]")
+    logger.info("MLE Hiring Challenge — Support Ticket Agent  [V3]")
     logger.info("Input  : %s", INPUT_CSV)
     logger.info("Output : %s", OUTPUT_CSV)
     logger.info("═" * 60)
@@ -292,7 +300,6 @@ async def main() -> None:
     logger.info("Loaded %d non-empty ticket rows.", len(rows))
 
     # ── Concurrency setting ───────────────────────────────────────────────────
-    # V2: default raised from 4 to 20 to meet the 3-minute deadline on 150 tickets.
     max_concurrency = int(os.environ.get("MAX_CONCURRENCY", "20"))
     dev_mode_str = os.environ.get("DEV_MODE", "true").lower()
     dev_mode = dev_mode_str not in ("false", "0", "no")
@@ -301,6 +308,24 @@ async def main() -> None:
     # ── Initialise shared resources ───────────────────────────────────────────
     vault      = PIIVault()
     llm_client = GeminiClient()
+
+    # ── V3 FIX-1: Pre-warm retrieval resources once in the main process ───────
+    # The module-level cache (_faiss_index, _bm25, _embedding_model) in
+    # retrieval.py means subsequent per-ticket calls are instant dict lookups.
+    # Without this, each coroutine races to load the same large files on first
+    # call, serialising the batch on I/O instead of parallelising on Gemini I/O.
+    # All asyncio coroutines share the same event loop and process memory,
+    # so a single pre-warm here covers every ticket in the batch.
+    logger.info("Pre-warming retrieval resources (FAISS + BM25 + sentence-transformer)…")
+    try:
+        _get_resources()
+        logger.info("Retrieval resources pre-warmed successfully.")
+    except Exception as exc:
+        logger.warning(
+            "Pre-warm failed (%s) — resources will load lazily on first ticket. "
+            "This may slow the first few tickets but will not break the pipeline.",
+            exc,
+        )
 
     # ── Process all tickets ───────────────────────────────────────────────────
     t_start = time.perf_counter()

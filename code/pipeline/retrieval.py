@@ -1,22 +1,33 @@
 #!/usr/bin/env python3
-"""Pipeline Stage 4: Retrieval — V3.
+"""Pipeline Stage 4: Retrieval — V3.1.
+
+V3.1 changes vs V3
+-------------------
+FIX-1  Embedding offloaded to run_in_executor (asyncio thread pool).
+       model.encode() is synchronous CPU-bound work. Running it directly in
+       the async event loop blocked ALL other coroutines (including Gemini
+       API calls for other tickets) until encoding finished (~0.5–1.5s per
+       ticket). With run_in_executor, the event loop is free to progress other
+       tickets' I/O while one ticket waits for CPU embedding.
+       Impact: effective concurrency for the batch goes from ~1 (serialised
+       on CPU) to ~MAX_CONCURRENCY (only I/O-gated).
 
 V3 changes vs V2
 ----------------
-FIX-1  Recency bonus raised _RECENCY_BONUS_MAX 0.05 → 0.10.
+FIX-2  Recency bonus raised _RECENCY_BONUS_MAX 0.05 → 0.10.
        With normalized RRF scores in [0, 1], a 0.05 recency bonus was too
        small to overcome BM25 dominance when an older doc had more keyword
        overlap. Raising to 0.10 ensures a 2026 doc can overcome a 2024 doc
        that ranks higher in both retrievers (rows 55 and 84).
 
-FIX-2  2026+ freshness multiplier (1.5×) on the recency bonus.
+FIX-3  2026+ freshness multiplier (1.5×) on the recency bonus.
        Documents dated >= 2026-01-01 receive a 1.5× multiplier on their
        base recency bonus, capped at _RECENCY_BONUS_MAX. This ensures the
        most up-to-date policy documents win tie-breaks against older keyword-
        dominant documents without destabilising retrievals for docs with
        no date conflict.
 
-FIX-3  Pinned document mechanism for known retrieval gaps.
+FIX-4  Pinned document mechanism for known retrieval gaps.
        Some high-value documents consistently fail retrieval because BM25
        misses them (different terminology) and FAISS semantic similarity
        doesn't match strongly enough. _PINNED_DOCS maps (company, keyword)
@@ -26,14 +37,15 @@ FIX-3  Pinned document mechanism for known retrieval gaps.
 
 --- V2 changes (preserved) ---
 
-FIX-4  Use last_updated (frontmatter date) for recency, not mtime.
-FIX-5  Fallback to unfiltered search when company filter returns 0 results.
-FIX-6  BM25 hybrid retrieval with Reciprocal Rank Fusion.
-FIX-7  Guard against adversarial / contradictory subjects.
-FIX-8  Bounded FAISS pre-fetch (top_k * PREFETCH_MULT).
-FIX-9  top_k raised 5 → 8 for compound-ticket coverage.
+FIX-5  Use last_updated (frontmatter date) for recency, not mtime.
+FIX-6  Fallback to unfiltered search when company filter returns 0 results.
+FIX-7  BM25 hybrid retrieval with Reciprocal Rank Fusion.
+FIX-8  Guard against adversarial / contradictory subjects.
+FIX-9  Bounded FAISS pre-fetch (top_k * PREFETCH_MULT).
+FIX-10 top_k raised 5 → 8 for compound-ticket coverage.
 """
 
+import asyncio
 import datetime
 import json
 import logging
@@ -57,11 +69,12 @@ _DEFAULT_TOP_K: int       = 8
 _FAISS_PREFETCH_MULT: int = 20
 _RRF_K: int               = 60
 
-# V3 FIX-1: raised from 0.05 to 0.10 to overcome BM25 keyword dominance
-# when a fresh doc conflicts with an older high-keyword-overlap doc.
+# V3 FIX-2 (was FIX-1): raised from 0.05 to 0.10 to overcome BM25 keyword
+# dominance when a fresh doc conflicts with an older high-keyword-overlap doc.
 _RECENCY_BONUS_MAX: float = 0.10
 
-# V3 FIX-2: 2026+ dated documents receive this multiplier on their recency bonus.
+# V3 FIX-3 (was FIX-2): 2026+ dated documents receive this multiplier on their
+# recency bonus.
 _RECENCY_2026_CUTOFF: float = datetime.datetime(
     2026, 1, 1, tzinfo=datetime.timezone.utc
 ).timestamp()
@@ -73,19 +86,8 @@ _INJECTION_SIGNALS: Tuple[str, ...] = (
 )
 
 # ---------------------------------------------------------------------------
-# V3 FIX-3: Pinned document rules
+# V3 FIX-4 (was FIX-3): Pinned document rules
 # ---------------------------------------------------------------------------
-# Maps (company, keyword_set) to a source_path that is force-included at the
-# top of retrieved chunks whenever the query contains any matching keyword AND
-# the company matches. Addresses known retrieval gaps where both BM25 and FAISS
-# fail to surface a critical document.
-#
-# Structure:
-#   {
-#     "company":  str,           # must match company_inferred (lowercased)
-#     "keywords": set[str],      # any match triggers inclusion
-#     "path":     str,           # source_path as stored in metadata
-#   }
 _PINNED_DOCS: List[Dict[str, Any]] = [
     {
         "company": "devplatform",
@@ -108,10 +110,10 @@ _PINNED_DOCS: List[Dict[str, Any]] = [
 # ---------------------------------------------------------------------------
 # Module-level cache (process-local, lazy-loaded)
 # ---------------------------------------------------------------------------
-_faiss_index: Optional[faiss.Index]         = None
+_faiss_index: Optional[faiss.Index]          = None
 _metadata:    Optional[List[Dict[str, Any]]] = None
 _embedding_model: Optional[SentenceTransformer] = None
-_bm25: Optional[BM25Okapi]                  = None
+_bm25: Optional[BM25Okapi]                   = None
 
 
 def _get_resources() -> Tuple[
@@ -120,7 +122,11 @@ def _get_resources() -> Tuple[
     SentenceTransformer,
     BM25Okapi,
 ]:
-    """Lazy-load and cache FAISS index, metadata, embedding model, and BM25."""
+    """Lazy-load and cache FAISS index, metadata, embedding model, and BM25.
+
+    Called once during pre-warm in main.py; all subsequent calls per ticket
+    are instant module-level variable lookups.
+    """
     global _faiss_index, _metadata, _embedding_model, _bm25
 
     if _faiss_index is None or _metadata is None:
@@ -196,8 +202,8 @@ def _is_safe_subject(subject: str) -> bool:
 def _recency_bonus(last_updated_ts: float) -> float:
     """Return an additive bonus in [0, _RECENCY_BONUS_MAX] for document freshness.
 
-    V3 FIX-1: _RECENCY_BONUS_MAX raised 0.05 → 0.10.
-    V3 FIX-2: Documents dated >= 2026-01-01 get 1.5× multiplier, capped
+    V3 FIX-2: _RECENCY_BONUS_MAX raised 0.05 → 0.10.
+    V3 FIX-3: Documents dated >= 2026-01-01 get 1.5× multiplier, capped
     at _RECENCY_BONUS_MAX, to ensure fresh policy documents win tie-breaks.
     """
     if last_updated_ts <= 0:
@@ -206,7 +212,7 @@ def _recency_bonus(last_updated_ts: float) -> float:
     age_days   = max((now - last_updated_ts) / 86400.0, 0.0)
     base_bonus = max(0.0, _RECENCY_BONUS_MAX * (1.0 - min(age_days / 365.0, 1.0)))
 
-    # V3 FIX-2: extra multiplier for 2026+ documents
+    # V3 FIX-3: extra multiplier for 2026+ documents
     if last_updated_ts >= _RECENCY_2026_CUTOFF:
         base_bonus = min(base_bonus * _RECENCY_2026_MULTIPLIER, _RECENCY_BONUS_MAX)
 
@@ -305,7 +311,7 @@ def _sort_key(chunk: Dict[str, Any]) -> Tuple[float, int, float]:
 
 
 # ---------------------------------------------------------------------------
-# V3 FIX-3: Pinned document injection helper
+# V3 FIX-4: Pinned document injection helper
 # ---------------------------------------------------------------------------
 
 def _inject_pinned_docs(
@@ -314,22 +320,7 @@ def _inject_pinned_docs(
     query_lower: str,
     company_lower: str,
 ) -> List[Dict[str, Any]]:
-    """Force-include pinned documents for known retrieval gaps.
-
-    For each pinned rule that matches the query and company, inserts the pinned
-    document's first metadata chunk at the front of the results list if it is
-    not already present. Only one pinned doc is injected per matching rule to
-    avoid dominating the context window.
-
-    Args:
-        chunks:        Current retrieved chunk list (will be mutated).
-        metadata:      Full metadata list from the index.
-        query_lower:   Lowercased query string.
-        company_lower: Lowercased company_inferred.
-
-    Returns:
-        The (possibly extended) chunk list.
-    """
+    """Force-include pinned documents for known retrieval gaps."""
     for pin in _PINNED_DOCS:
         if pin["company"] != company_lower:
             continue
@@ -342,7 +333,6 @@ def _inject_pinned_docs(
             logger.debug("Pinned doc already retrieved: %s", pinned_path)
             continue
 
-        # Find first metadata chunk from the pinned document
         pinned_meta = next(
             (dict(m) for m in metadata if m.get("source_path") == pinned_path),
             None,
@@ -371,15 +361,16 @@ async def run_stage_4(
 ) -> Dict[str, Any]:
     """Retrieve contextually relevant knowledge-base chunks for the ticket.
 
-    V3 retrieval pipeline:
+    V3.1 retrieval pipeline:
       1. Build query string (safe subject + issue body).
-      2. Embed query with SentenceTransformer.
+      2. Embed query with SentenceTransformer — offloaded to thread pool
+         via run_in_executor so CPU work doesn't block the event loop.   (V3.1 FIX-1)
       3. FAISS vector search → top prefetch candidates.
       4. BM25 keyword search → top prefetch candidates.
       5. RRF fusion of both ranked lists.
       6. Company filter with empty-result fallback.
       7. Sort by (RRF + recency_bonus_v3, depth, lu_ts).
-      8. Force-inject pinned docs for known retrieval gaps.  (V3 FIX-3)
+      8. Force-inject pinned docs for known retrieval gaps.
       9. Return top_k chunks.
 
     Args:
@@ -389,7 +380,7 @@ async def run_stage_4(
     Returns:
         The updated TicketState with 'retrieved_chunks' populated.
     """
-    logger.debug("Stage 4 (Retrieval V3) starting.")
+    logger.debug("Stage 4 (Retrieval V3.1) starting.")
 
     issue_tokenized: str = state.get("issue_tokenized", "")
     if not issue_tokenized.strip():
@@ -422,10 +413,17 @@ async def run_stage_4(
                 len(subject),
             )
 
-    # -- Embed ---------------------------------------------------------------
-    query_vec = np.array(
-        model.encode([query_text], normalize_embeddings=True),
-        dtype="float32",
+    # -- V3.1 FIX-1: Embed in thread pool to avoid blocking the event loop ---
+    # model.encode() is synchronous CPU-bound work (~0.5–1.5s per ticket).
+    # Offloading to run_in_executor lets other coroutines make Gemini API
+    # progress while this ticket waits for embedding to complete.
+    loop = asyncio.get_event_loop()
+    query_vec = await loop.run_in_executor(
+        None,
+        lambda: np.array(
+            model.encode([query_text], normalize_embeddings=True),
+            dtype="float32",
+        ),
     )
 
     # -- Retrieve candidates -------------------------------------------------
@@ -445,7 +443,7 @@ async def run_stage_4(
     )
     chunks.sort(key=_sort_key, reverse=True)
 
-    # -- V3 FIX-3: Pinned document injection ---------------------------------
+    # -- V3 FIX-4: Pinned document injection ---------------------------------
     company_lower = (company_inferred or "Unknown").lower()
     query_lower   = query_text.lower()
     chunks = _inject_pinned_docs(chunks, metadata, query_lower, company_lower)

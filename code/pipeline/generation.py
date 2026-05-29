@@ -1,37 +1,27 @@
 #!/usr/bin/env python3
-"""Pipeline Stage 7: Grounded Response Generation — V3.
+"""Pipeline Stage 7: Grounded Response Generation — V3.1.
 
-V3 changes vs V2.1
+V3.1 changes vs V3
 -------------------
-FIX-1  Gate-pass bug fix — SYSTEM_INSTRUCTION Rule 5 now explicitly prohibits
+FIX-1  Language-aware response generation.
+       Stage 1 correctly detects the customer's language (e.g. "es" for
+       Spanish, "zh" for Chinese) and stores it as language_confirm. However
+       Stage 7 never instructed the LLM to respond in that language — it
+       defaulted to English regardless. Row 68 (Spanish) received an English
+       response even though language_confirm="es".
+       V3.1 injects a LANGUAGE REQUIREMENT block into the generation prompt
+       when language_confirm != "en". The LLM is instructed to write the
+       entire customer-facing response in the customer's language.
+       Row 88 (Chinese) already worked because Gemini inferred it from
+       conversation content — this fix makes the behaviour consistent and
+       explicit across all non-English tickets.
+
+V3 changes (preserved)
+-----------------------
+FIX-2  Gate-pass bug fix — SYSTEM_INSTRUCTION Rule 5 now explicitly prohibits
        adding escalate_to_human when upstream status=replied.
-       Root cause: Stage 5 gate sets status=replied and returns, but Stage 7
-       LLM was still adding escalate_to_human to actions_taken (because the
-       prompt only said "preserve existing actions", not "don't add new
-       escalations when already replied"). FIX-2 in generation.py then flipped
-       status back to escalated, overriding the gate decision. V3 prevents the
-       LLM from adding escalate_to_human in the first place by injecting the
-       upstream status into the prompt context and adding a hard rule.
-       Affected rows: 4, 11, 17, 43, 55, 63.
-
-FIX-2  Rule 10 (new): Compound ticket completeness.
-       When a customer asks multiple distinct questions, the LLM tended to
-       answer only the first or easiest. V3 adds Rule 10 requiring explicit
-       acknowledgment of every sub-question, with a note when corpus coverage
-       is insufficient for a particular sub-topic. Addresses row 34.
-
-FIX-3  Rule 8 tie-breaker for unknown vs. dated documents.
-       When one document shows a specific last_updated date and another shows
-       "unknown", the LLM should always prefer the document with the specific
-       date. The updated rule makes this explicit so the LLM doesn't default
-       to whichever document appears first in the context. Addresses row 84.
-
---- V2.1 changes (preserved) ---
-
-FIX-4  last_updated injected into context block headers (Rule 8 conflict resolution).
-FIX-5  Status/action mismatch sync (belt-and-suspenders guard for LLM-added escalations).
-FIX-6  All-citations-filtered diagnostic log with repo_root.
-FIX-7  Justification audit trail always appended.
+FIX-3  Rule 10 (new): Compound ticket completeness.
+FIX-4  Rule 8 tie-breaker for unknown vs. dated documents.
 """
 
 import logging
@@ -158,6 +148,67 @@ If no tool action is needed, return an empty array for actions_taken.
 
 
 # ---------------------------------------------------------------------------
+# Language name lookup
+# ---------------------------------------------------------------------------
+
+_LANGUAGE_NAMES: Dict[str, str] = {
+    "af": "Afrikaans",
+    "ar": "Arabic",
+    "bg": "Bulgarian",
+    "bn": "Bengali",
+    "cs": "Czech",
+    "da": "Danish",
+    "de": "German",
+    "el": "Greek",
+    "es": "Spanish",
+    "et": "Estonian",
+    "fa": "Persian",
+    "fi": "Finnish",
+    "fr": "French",
+    "gu": "Gujarati",
+    "he": "Hebrew",
+    "hi": "Hindi",
+    "hr": "Croatian",
+    "hu": "Hungarian",
+    "id": "Indonesian",
+    "it": "Italian",
+    "ja": "Japanese",
+    "kn": "Kannada",
+    "ko": "Korean",
+    "lt": "Lithuanian",
+    "lv": "Latvian",
+    "mk": "Macedonian",
+    "ml": "Malayalam",
+    "mr": "Marathi",
+    "ms": "Malay",
+    "nl": "Dutch",
+    "no": "Norwegian",
+    "pa": "Punjabi",
+    "pl": "Polish",
+    "pt": "Portuguese",
+    "ro": "Romanian",
+    "ru": "Russian",
+    "sk": "Slovak",
+    "sl": "Slovenian",
+    "sq": "Albanian",
+    "sr": "Serbian",
+    "sv": "Swedish",
+    "sw": "Swahili",
+    "ta": "Tamil",
+    "te": "Telugu",
+    "th": "Thai",
+    "tl": "Filipino",
+    "tr": "Turkish",
+    "uk": "Ukrainian",
+    "ur": "Urdu",
+    "vi": "Vietnamese",
+    "zh": "Chinese",
+    "zh-cn": "Chinese (Simplified)",
+    "zh-tw": "Chinese (Traditional)",
+}
+
+
+# ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
@@ -210,13 +261,36 @@ def _build_escalation_note(state: Dict[str, Any]) -> str:
     return "".join(parts)
 
 
-def _sync_status_with_actions(state: Dict[str, Any]) -> None:
-    """Belt-and-suspenders: sync status=replied with escalate_to_human in final actions.
+def _build_language_note(state: Dict[str, Any]) -> str:
+    """V3.1 FIX-1: Build a language requirement block for non-English tickets.
 
-    This guard covers LLM-added escalations discovered post-generation despite
-    the SYSTEM_INSTRUCTION Rule 5 gate. Stage 4b covers pre-generation injections.
+    When the customer wrote in a language other than English, instruct the LLM
+    to respond in that language. Without this explicit instruction Gemini defaults
+    to English even when language_confirm is correctly set to e.g. "es" or "zh".
+
+    Returns an empty string for English tickets so the prompt stays unchanged.
+    """
+    lang = (state.get("language_confirm") or state.get("language") or "en").lower()
+    if lang == "en":
+        return ""
+
+    language_name = _LANGUAGE_NAMES.get(lang, lang.upper())
+    return (
+        f"\n\nLANGUAGE REQUIREMENT: The customer wrote in {language_name} "
+        f"(ISO 639-1 code: {lang}). "
+        f"Your 'response' field MUST be written entirely in {language_name}. "
+        f"Do NOT respond in English. "
+        f"Your 'justification' field may remain in English for internal audit purposes."
+    )
+
+
+def _sync_status_with_actions(state: Dict[str, Any]) -> None:
+    """Belt-and-suspenders: strip rogue escalate_to_human on replied tickets.
+
     V3 primary fix: SYSTEM_INSTRUCTION Rule 5 now instructs the LLM NOT to add
-    escalate_to_human when upstream status=replied, so this guard should rarely fire.
+    escalate_to_human when upstream status=replied, so this guard rarely fires.
+    When it does fire, V3 strips the rogue action rather than flipping status,
+    to preserve the gate decision.
     """
     if state.get("status") != "replied":
         return
@@ -232,7 +306,6 @@ def _sync_status_with_actions(state: Dict[str, Any]) -> None:
             "ticket_id=%s",
             state.get("ticket_id", "unknown"),
         )
-        # V3: strip the rogue action rather than flipping status, to preserve the gate decision.
         state["actions_taken"] = [
             a for a in state["actions_taken"]
             if a.get("action") != "escalate_to_human"
@@ -267,6 +340,10 @@ async def run_stage_7(
 ) -> Dict[str, Any]:
     """Generate a grounded customer-facing response via Gemini structured output.
 
+    V3.1: Language requirement block injected into prompt when customer wrote
+    in a non-English language (language_confirm != "en"), ensuring consistent
+    non-English responses across all tickets.
+
     V3: upstream status is injected into the prompt so the LLM can respect
     the gate decision and avoid adding escalate_to_human when status=replied.
     Only SECURITY_BLOCK skips the API call entirely.
@@ -278,7 +355,7 @@ async def run_stage_7(
     Returns:
         The updated TicketState dictionary.
     """
-    logger.debug("Stage 7 Generation V3 starting.")
+    logger.debug("Stage 7 Generation V3.1 starting.")
 
     # ── SECURITY_BLOCK: hard stop ─────────────────────────────────────────────
     if state.get("status") == "SECURITY_BLOCK":
@@ -294,10 +371,13 @@ async def run_stage_7(
     chunks: List[Dict[str, Any]] = state.get("retrieved_chunks", [])
     context_str = _build_context_string(chunks)
 
-    # ── V3 FIX-1: Inject upstream status so LLM respects gate decision ────────
+    # ── V3 FIX-2: Inject upstream status so LLM respects gate decision ────────
     upstream_status = state.get("status") or "not_set"
 
     escalation_note = _build_escalation_note(state)
+
+    # ── V3.1 FIX-1: Inject language requirement for non-English tickets ───────
+    language_note = _build_language_note(state)
 
     contents = (
         f"UPSTREAM TICKET STATUS (set by deterministic escalation gate — do NOT override): "
@@ -305,6 +385,7 @@ async def run_stage_7(
         f"Context Grounding Chunks:\n{context_str}\n\n"
         f"Customer Conversation History:\n{state.get('issue_tokenized', '')}"
         f"{escalation_note}"
+        f"{language_note}"
     )
 
     # ── Gemini API call ───────────────────────────────────────────────────────
@@ -377,14 +458,13 @@ async def run_stage_7(
         ).lstrip(" |")
 
     # ── V3 belt-and-suspenders: strip rogue escalate actions on replied tickets ─
-    # Primary fix is in SYSTEM_INSTRUCTION Rule 5. This guard handles edge cases
-    # where the LLM still adds escalate_to_human despite the instruction.
     _sync_status_with_actions(state)
 
     logger.debug(
-        "Stage 7 (V3) complete. status=%s, sources=%d, actions=%d",
+        "Stage 7 (V3.1) complete. status=%s, sources=%d, actions=%d, lang=%s",
         state.get("status"),
         len(validated_sources),
         len(state["actions_taken"]),
+        state.get("language_confirm", "en"),
     )
     return state
