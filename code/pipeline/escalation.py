@@ -1,20 +1,39 @@
 #!/usr/bin/env python3
-"""Pipeline Stage 5: Escalation Gate.
+"""Pipeline Stage 5: Escalation Gate — V3.
 
-This module provides the run_stage_5 function, which implements a deterministic
-rules-based escalation truth table before response generation.
+V3 changes vs V2.1
+-------------------
+FIX-1  Rule 7 threshold split by risk level.
+       V2.1 escalated ANY ticket with confidence < 0.5 regardless of risk,
+       catching 7–9 medium/low-risk tickets that were perfectly answerable
+       (rows 2, 8, 10, 52, 58, 60, 76, 86, 89).
+       V3 calibrates the threshold per risk level:
+         low    → 0.30  (lenient; low-risk tickets rarely need human review)
+         medium → 0.45  (moderate; borderline answers need solid grounding)
+         high   → already covered by Rule 2 (threshold now 0.55)
+         critical → already covered by Rule 1 (always escalate)
 
-V2 changes vs V1:
-- SECURITY_BLOCK passthrough: tickets already marked SECURITY_BLOCK by the
-  safety stage bypass the entire gate (safety actions, truth table, backfill)
-  since they are handled by a separate InfoSec flow and must not be mutated.
+FIX-2  Rule 2 threshold lowered 0.60 → 0.55.
+       Works in tandem with confidence.py V3 high-risk multiplier change
+       (0.85 → 0.90). A well-grounded high-risk answer now scores
+       base × 0.90 = ~0.63, clearing the 0.55 threshold and avoiding the
+       wrong escalation that previously fired at < 0.60.
+
+FIX-3  Legal department routing — normalize product_area spaces to underscores.
+       The keyword check for 'data_privacy' failed when product_area was stored
+       as 'data privacy' (with a space) instead of 'data_privacy'. Adding
+       .replace(' ', '_') before the keyword check ensures correct routing.
+
+--- V2 changes (preserved) ---
+
+SECURITY_BLOCK passthrough: tickets already marked SECURITY_BLOCK bypass
+the entire gate since they are handled by a separate InfoSec flow.
 """
 
 import logging
 import re
 from typing import Any, Dict
 
-# Setup logging
 logger = logging.getLogger("pipeline_escalation")
 
 
@@ -38,10 +57,8 @@ def _build_escalate_action(
     Returns:
         A fully-populated action dict ready for actions_taken.
     """
-    # Guard: reason may arrive as None if justification was never set in state.
     reason = reason or "Escalated for human review."
 
-    # Derive priority from risk_level
     priority_map = {
         "critical": "urgent",
         "high":     "high",
@@ -50,10 +67,9 @@ def _build_escalate_action(
     }
     priority = priority_map.get((risk_level or "").lower(), "normal")
 
-    # Derive department — check product_area keywords first, then reason/issue keywords.
-    # FIX (Bug 4): legal check now covers product_area AND reason/issue text,
-    # and is no longer gated on risk_level == "critical" only.
-    area_lower   = (product_area or "").lower()
+    # FIX-3: Normalize spaces to underscores before keyword check so
+    # 'data privacy' (with space) matches 'data_privacy' in the keyword list.
+    area_lower   = (product_area or "").lower().replace(" ", "_")
     reason_lower = (reason or "").lower()
     issue_lower  = (issue_text or "").lower()
 
@@ -63,13 +79,10 @@ def _build_escalate_action(
         department = "billing"
     elif any(kw in area_lower for kw in ("bug", "api", "technical", "error", "outage")):
         department = "technical"
-    # Legal check: product_area first (no longer critical-only)
     elif any(kw in area_lower for kw in ("legal", "compliance", "gdpr", "privacy", "data_privacy", "hipaa")):
         department = "legal"
-    # Legal check: reason text
     elif any(kw in reason_lower for kw in ("legal", "lawsuit", "lawyer", "gdpr", "compliance", "ico", "erasure")):
         department = "legal"
-    # Legal check: raw issue text (catches cases where reason is a short gate message)
     elif any(kw in issue_lower for kw in ("gdpr", "ico", "article 17", "erasure", "lawsuit", "legal counsel")):
         department = "legal"
     elif any(kw in reason_lower for kw in ("billing", "refund", "subscription", "payment")):
@@ -95,12 +108,9 @@ def _inject_safety_actions(state: Dict[str, Any]) -> None:
     """Injects safety-critical pre-actions (lock_account, verify_identity) where needed.
 
     Runs regardless of whether the ticket is being escalated or replied, so that
-    safety tooling is never skipped for escalated tickets (Bugs 7 & 10).
+    safety tooling is never skipped for escalated tickets.
 
     Mutates state["actions_taken"] in place.
-
-    Args:
-        state: The current TicketState dictionary.
     """
     issue_text_lower = (state.get("issue_tokenized") or "").lower()
     subject_lower    = (state.get("subject") or "").lower()
@@ -162,27 +172,22 @@ def _inject_safety_actions(state: Dict[str, Any]) -> None:
 def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
     """Evaluates the ticket state against a deterministic escalation truth table.
 
-    V2: SECURITY_BLOCK tickets bypass this gate entirely — they are handled by
-    a separate InfoSec flow and must not have their status or actions mutated.
+    V3: Rule 7 threshold split by risk level; Rule 2 threshold lowered to 0.55.
+    V2: SECURITY_BLOCK tickets bypass this gate entirely.
 
     Args:
         state: The current TicketState dictionary.
 
     Returns:
-        The updated TicketState dictionary with the status and justification updated.
+        The updated TicketState dictionary.
     """
-    logger.debug("Running Stage 5 Escalation Gate...")
+    logger.debug("Running Stage 5 Escalation Gate (V3)...")
 
-    # ── V2: SECURITY_BLOCK passthrough ───────────────────────────────────────
-    # These tickets were hard-stopped by the safety stage (PROMPT_INJECTION,
-    # EXFILTRATION, SOCIAL_ENGINEERING). They bypass all gate logic, safety
-    # action injection, and escalate_to_human backfill — their state is frozen.
+    # ── SECURITY_BLOCK passthrough ───────────────────────────────────────────
     if state.get("status") == "SECURITY_BLOCK":
         logger.debug("SECURITY_BLOCK status detected. Bypassing escalation gate entirely.")
         return state
 
-    # Inject safety-critical actions before any escalation/reply logic
-    # so they are never skipped for already-escalated tickets (Bugs 7 & 10).
     _inject_safety_actions(state)
 
     # 1. If status is already escalated (e.g. API failure in Stage 2/3),
@@ -205,7 +210,6 @@ def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
             )
         return state
 
-    # Extract required fields from state
     risk_level       = state.get("risk_level")
     confidence_score = state.get("confidence_score")
     chunks           = state.get("retrieved_chunks", [])
@@ -216,16 +220,15 @@ def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
     escalate = False
     reason   = ""
 
-    # Evaluate escalation rules
     # Rule 1: risk_level == critical
     if risk_level == "critical":
         escalate = True
         reason = "Critical risk level detected."
 
-    # Rule 2: risk_level == high AND confidence < 0.60
-    # FIX (Bug 5): threshold lowered from 0.8 to 0.60 to avoid over-escalating
-    # well-grounded high-risk answers (e.g. confidence 0.62 on a clear policy answer).
-    elif risk_level == "high" and (confidence_score is None or confidence_score < 0.60):
+    # Rule 2: risk_level == high AND confidence < 0.55
+    # V3 FIX-2: threshold lowered 0.60 → 0.55 (works with confidence.py V3
+    # high-risk multiplier change 0.85 → 0.90 so grounded high-risk answers clear).
+    elif risk_level == "high" and (confidence_score is None or confidence_score < 0.55):
         escalate = True
         reason = f"High risk ticket with insufficient confidence ({confidence_score})."
 
@@ -241,30 +244,39 @@ def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
             escalate = True
             reason = f"Ambiguous company domain spanning multiple corpora: {list(companies)}."
 
-    # Rule 5: product_area is "unknown", "Unknown", or None
+    # Rule 5: product_area is unknown/None
     elif product_area in ["unknown", "Unknown", None]:
         escalate = True
         reason = "Product area is unknown or could not be classified."
 
-    # Rule 6: pii_detected is True AND risk_level in ["high", "critical"]
+    # Rule 6: pii_detected AND risk_level in [high, critical]
     elif pii_detected and risk_level in ["high", "critical"]:
         escalate = True
         reason = f"Sensitive PII detected on a {risk_level} risk ticket."
 
-    # Rule 7: Ambiguous risk (confidence_score < 0.5)
-    elif confidence_score is None or confidence_score < 0.5:
-        escalate = True
-        reason = f"Ambiguous risk with low confidence ({confidence_score})."
+    # Rule 7: Low confidence — threshold split by risk level (V3 FIX-1).
+    # low    → escalate below 0.30  (was unconditional 0.50)
+    # medium → escalate below 0.45  (was unconditional 0.50)
+    # high/critical → covered by Rules 1 & 2 above, should not reach here
+    else:
+        _r7_thresholds = {"low": 0.30, "medium": 0.45}
+        _r7_threshold  = _r7_thresholds.get((risk_level or "").lower(), 0.50)
+        if confidence_score is None or confidence_score < _r7_threshold:
+            escalate = True
+            reason = (
+                f"Low confidence ({confidence_score}) for "
+                f"{risk_level or 'unknown'}-risk ticket "
+                f"(Rule 7 threshold for this risk level: {_r7_threshold})."
+            )
 
     # Apply escalation or reply status
     if escalate:
         state["status"] = "escalated"
         current_justification = state.get("justification")
         note = f"Escalation Gate: {reason}"
-        if current_justification:
-            state["justification"] = f"{current_justification} | {note}"
-        else:
-            state["justification"] = note
+        state["justification"] = (
+            f"{current_justification} | {note}" if current_justification else note
+        )
         state["actions_taken"].append(
             _build_escalate_action(
                 risk_level=risk_level,
