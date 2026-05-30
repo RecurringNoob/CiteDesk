@@ -1,24 +1,23 @@
 #!/usr/bin/env python3
-"""Pipeline Stage 0: Heuristic Sanitizer — V2.1.
+"""Pipeline Stage 0: Heuristic Sanitizer — V2.2.
 
-V2.1 changes vs V2
--------------------
-FIX-1  JSON-aware content extraction before alpha-ratio computation.
-       V2 computed alpha ratio on the raw JSON issue string, e.g.:
-         '[{"role":"user","content":"🔥💳❌"}]'
-       The structural keys 'role', 'user', 'content' are all alphabetic,
-       inflating the alpha ratio for emoji-only tickets and allowing them to
-       bypass the noise filter silently. V2.1 parses the JSON and joins only
-       the actual 'content'/'text' field values before computing the ratio.
+V2.2 changes vs V2.1
+---------------------
+FIX-1  URL-only ticket detection.
+       Tickets consisting entirely of bare URLs (no surrounding text) were
+       passing Stage 0 because URL strings contain domain-keyword characters
+       (e.g., "visa" in "https://visa.com/support") and alpha-ratio > 0.40.
+       They then received hallucinated responses — for example, ticket 51
+       (three bare URLs) received Visa card emergency steps despite giving
+       no evidence of a card emergency.
+       V2.2 strips URLs from extracted content text; if nothing remains and
+       at least one URL was present, the ticket is routed to CLARIFY so the
+       pipeline asks the customer what they actually need.
 
-FIX-2  Emoji-to-intent expansion before domain-keyword detection.
-       Common support-domain emojis (💳→card, 🏧→atm, 🚫→blocked, etc.)
-       are mapped to their text intent equivalents so that a ticket composed
-       entirely of emojis can still match domain keywords and proceed to
-       retrieval rather than receiving a CLARIFY response.
-       Row 74 (🔥💳❌ 🏧 🚫 💰😡📞🆘 🇮🇳) now correctly routes to retrieval
-       with domain keywords 'card', 'atm', 'blocked', 'payment', 'support',
-       'help'.
+V2.1 changes (preserved)
+-------------------------
+FIX-2  JSON-aware content extraction before alpha-ratio computation.
+FIX-3  Emoji-to-intent expansion before domain-keyword detection.
 """
 
 import json
@@ -31,8 +30,6 @@ logger = logging.getLogger("pipeline_sanitizer")
 # ---------------------------------------------------------------------------
 # Domain keyword whitelist
 # ---------------------------------------------------------------------------
-# Prevents false-positive CLARIFY on terse-but-valid queries ("card blocked",
-# "api down"). Any single matching keyword counts as domain signal.
 DOMAIN_KEYWORDS = {
     # Core support topics
     "refund", "down", "api", "blocked", "card", "payment", "login",
@@ -48,10 +45,8 @@ DOMAIN_KEYWORDS = {
 }
 
 # ---------------------------------------------------------------------------
-# FIX-2: Emoji → intent mapping
+# Emoji → intent mapping
 # ---------------------------------------------------------------------------
-# Only emojis with unambiguous support-domain intent are mapped; decorative
-# or country-flag emojis are intentionally omitted.
 EMOJI_INTENT_MAP: Dict[str, str] = {
     "💳": "card",
     "🏧": "atm",
@@ -78,17 +73,22 @@ EMOJI_INTENT_MAP: Dict[str, str] = {
     "🔐": "authentication",
 }
 
+# ---------------------------------------------------------------------------
+# Compiled patterns
+# ---------------------------------------------------------------------------
+_URL_RE = re.compile(r'https?://\S+')
+
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
 def _extract_content_text(issue_raw_str: str) -> str:
-    """FIX-1: Extract only 'content'/'text' field values from the JSON issue turns.
+    """FIX-2 (V2.1): Extract only 'content'/'text' field values from JSON turns.
 
-    Returns the joined customer message content without any JSON structural
-    keys, so the alpha-ratio computed on the result reflects what the customer
-    actually wrote rather than the JSON wrapper.
+    Returns the joined customer message content without JSON structural keys,
+    so the alpha-ratio reflects what the customer actually wrote rather than
+    the JSON wrapper.
 
     Falls back to a regex-based structure stripper when JSON parsing fails.
     """
@@ -113,12 +113,7 @@ def _extract_content_text(issue_raw_str: str) -> str:
 
 
 def _expand_emojis(text: str) -> str:
-    """FIX-2: Replace support-domain emojis with their text intent equivalents.
-
-    Mutates the text in-place equivalent (returns new string). Emojis not in
-    EMOJI_INTENT_MAP are left unchanged — they still reduce the alpha ratio
-    but do not contribute spurious text.
-    """
+    """FIX-3 (V2.1): Replace support-domain emojis with text intent equivalents."""
     for emoji, intent in EMOJI_INTENT_MAP.items():
         if intent:
             text = text.replace(emoji, f" {intent} ")
@@ -134,11 +129,10 @@ def run_stage_0(csv_row: Dict[str, Any]) -> Optional[str]:
 
     Decision rules (evaluated in order):
       1. Empty combined text → CLARIFY.
-      2. Fewer than 3 tokens AND no domain keyword (after emoji expansion) → CLARIFY.
-      3. Content alpha ratio < 0.40 AND no domain keyword (after emoji expansion)
-         → CLARIFY. Alpha ratio is computed on the RAW content text (before
-         emoji expansion) so emoji characters correctly reduce the score.
-      4. Otherwise → None (proceed to Stage 1).
+      2. URL-only content (no non-URL text) → CLARIFY.         (V2.2 FIX-1)
+      3. Fewer than 3 tokens AND no domain keyword → CLARIFY.
+      4. Content alpha ratio < 0.40 AND no domain keyword → CLARIFY.
+      5. Otherwise → None (proceed to Stage 1).
 
     Args:
         csv_row: Raw CSV row dict; reads 'Subject'/'subject' and 'Issue'/'issue'.
@@ -149,7 +143,7 @@ def run_stage_0(csv_row: Dict[str, Any]) -> Optional[str]:
     subject = str(csv_row.get("Subject") or csv_row.get("subject") or "")
     issue_raw_str = str(csv_row.get("Issue") or csv_row.get("issue") or "")
 
-    # FIX-1: Extract actual customer message content, not JSON scaffolding
+    # V2.1 FIX-2: Extract actual customer message content, not JSON scaffolding
     content_text = _extract_content_text(issue_raw_str)
     combined_raw = (subject + " " + content_text).strip()
 
@@ -157,21 +151,37 @@ def run_stage_0(csv_row: Dict[str, Any]) -> Optional[str]:
         logger.info("Stage 0: CLARIFY — empty combined text.")
         return "CLARIFY"
 
-    # FIX-2: Expand emojis to text intent before domain-keyword detection
+    # ── Rule 2 (V2.2 FIX-1): URL-only detection ──────────────────────────────
+    # Tickets consisting entirely of URLs provide no actionable signal. Strip
+    # all URLs; if nothing meaningful remains the customer hasn't stated their
+    # issue and needs to be asked. Avoids hallucinating intent from URL paths
+    # (e.g., "visa" in https://visa.com/support) that happen to match domain
+    # keywords.
+    non_url_content = _URL_RE.sub("", content_text).strip()
+    subject_stripped = _URL_RE.sub("", subject).strip()
+    if not non_url_content and not subject_stripped and _URL_RE.search(content_text):
+        logger.info(
+            "Stage 0: CLARIFY — ticket contains only URLs, no actionable content. "
+            "urls_found=%d",
+            len(_URL_RE.findall(content_text)),
+        )
+        return "CLARIFY"
+
+    # V2.1 FIX-3: Expand emojis to text intent before domain-keyword detection
     combined_expanded = _expand_emojis(combined_raw)
-    combined_lower = combined_expanded.lower()
+    combined_lower    = combined_expanded.lower()
 
     has_domain_keyword = any(kw in combined_lower for kw in DOMAIN_KEYWORDS)
     tokens = combined_expanded.split()
 
-    # Rule 2: Too few meaningful tokens with no domain signal
+    # Rule 3: Too few meaningful tokens with no domain signal
     if len(tokens) < 3 and not has_domain_keyword:
         logger.info(
             "Stage 0: CLARIFY — too few tokens (%d), no domain keyword.", len(tokens)
         )
         return "CLARIFY"
 
-    # Rule 3: High non-alpha ratio in the RAW content (pre-expansion).
+    # Rule 4: High non-alpha ratio in the RAW content (pre-expansion).
     # Using combined_raw (not combined_expanded) ensures emoji characters
     # still count against the alpha ratio rather than being replaced by
     # their text equivalents before measurement.

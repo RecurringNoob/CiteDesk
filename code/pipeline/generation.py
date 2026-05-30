@@ -1,30 +1,40 @@
 #!/usr/bin/env python3
-"""Pipeline Stage 7: Grounded Response Generation — V3.1.
+"""Pipeline Stage 7: Grounded Response Generation — V4.
 
-V3.1 changes vs V3
+V4 changes vs V3.1
 -------------------
-FIX-1  Language-aware response generation.
-       Stage 1 correctly detects the customer's language (e.g. "es" for
-       Spanish, "zh" for Chinese) and stores it as language_confirm. However
-       Stage 7 never instructed the LLM to respond in that language — it
-       defaulted to English regardless. Row 68 (Spanish) received an English
-       response even though language_confirm="es".
-       V3.1 injects a LANGUAGE REQUIREMENT block into the generation prompt
-       when language_confirm != "en". The LLM is instructed to write the
-       entire customer-facing response in the customer's language.
-       Row 88 (Chinese) already worked because Gemini inferred it from
-       conversation content — this fix makes the behaviour consistent and
-       explicit across all non-English tickets.
+FIX-1  Rule 11 (NUMERIC PRECISION) added to SYSTEM_INSTRUCTION.
+       The LLM was substituting plausible-sounding numeric values (rate limits,
+       durations, counts) not present in retrieved chunks. Example: ticket 68
+       specified "10 requests/minute" but the response said "10 requests/second"
+       — a 60× error. Rule 11 prohibits any specific numeric value unless it
+       appears verbatim in the provided context chunks.
 
-V3 changes (preserved)
------------------------
-FIX-2  Gate-pass bug fix — SYSTEM_INSTRUCTION Rule 5 now explicitly prohibits
-       adding escalate_to_human when upstream status=replied.
-FIX-3  Rule 10 (new): Compound ticket completeness.
-FIX-4  Rule 8 tie-breaker for unknown vs. dated documents.
+FIX-2  Replied-ticket escalation language guard in UPSTREAM STATUS block.
+       The UPSTREAM TICKET STATUS prompt injection now explicitly warns the LLM
+       not to use escalation phrases ("I have escalated", "a specialist will
+       follow up") when upstream status is "replied". Previously this was only
+       enforced as a post-generation strip in _sync_status_with_actions, which
+       was too late — the customer-facing response text was already generated
+       with escalation language before the action was stripped.
+
+FIX-3  _sync_status_with_actions also sanitizes internal justification.
+       When escalate_to_human is stripped from a replied ticket's actions, the
+       justification field was sometimes left containing "escalated to technical
+       team" text from the LLM. Justification is now cleaned to remove
+       escalation phrases that contradict the replied status.
+
+V3.1 changes (preserved)
+-------------------------
+FIX-4  Language-aware response generation (language_confirm → LLM instruction).
+FIX-5  Gate-pass bug fix — Rule 5 in SYSTEM_INSTRUCTION prohibits adding
+       escalate_to_human when upstream status=replied.
+FIX-6  Rule 10 (compound ticket completeness).
+FIX-7  Rule 8 tie-breaker for unknown vs. dated documents.
 """
 
 import logging
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Set
 
@@ -143,7 +153,12 @@ If no tool action is needed, return an empty array for actions_taken.
 - Use clear sub-headings or numbered points when 3 or more sub-questions are present.
 - If the retrieved context does not cover a particular sub-question, explicitly acknowledge this: "Regarding [sub-question]: I don't have specific documentation on this — a specialist will follow up."
 - Do NOT silently skip or ignore any sub-question. Incomplete responses will be flagged as quality failures.
-- Do NOT silently skip any sub-question. If you cannot answer a sub-question from the context, say so explicitly.
+
+11. NUMERIC PRECISION RULE:
+- NEVER state specific numeric values (rate limits, durations, counts, amounts, percentages, timeouts) unless that exact value appears verbatim in the provided context chunks.
+- If a numeric value is needed to answer the question but is not present in the retrieved chunks, say: "Please check the official documentation for the exact figure" or "our support team can confirm the specific limit."
+- Do NOT infer, estimate, or substitute a plausible-sounding number. A wrong number (e.g., 10 req/sec instead of 10 req/min) is worse than no number.
+- This applies to: API rate limits, storage quotas, processing times, refund amounts, retry intervals, token limits, and any other quantitative value.
 """
 
 
@@ -262,14 +277,7 @@ def _build_escalation_note(state: Dict[str, Any]) -> str:
 
 
 def _build_language_note(state: Dict[str, Any]) -> str:
-    """V3.1 FIX-1: Build a language requirement block for non-English tickets.
-
-    When the customer wrote in a language other than English, instruct the LLM
-    to respond in that language. Without this explicit instruction Gemini defaults
-    to English even when language_confirm is correctly set to e.g. "es" or "zh".
-
-    Returns an empty string for English tickets so the prompt stays unchanged.
-    """
+    """V3.1 FIX-4: Build a language requirement block for non-English tickets."""
     lang = (state.get("language_confirm") or state.get("language") or "en").lower()
     if lang == "en":
         return ""
@@ -284,13 +292,56 @@ def _build_language_note(state: Dict[str, Any]) -> str:
     )
 
 
-def _sync_status_with_actions(state: Dict[str, Any]) -> None:
-    """Belt-and-suspenders: strip rogue escalate_to_human on replied tickets.
+def _build_upstream_status_block(upstream_status: str) -> str:
+    """V4 FIX-2: Build the upstream status injection with replied-ticket language guard.
 
-    V3 primary fix: SYSTEM_INSTRUCTION Rule 5 now instructs the LLM NOT to add
-    escalate_to_human when upstream status=replied, so this guard rarely fires.
-    When it does fire, V3 strips the rogue action rather than flipping status,
-    to preserve the gate decision.
+    When upstream status is 'replied', the prompt now explicitly forbids
+    escalation language in the customer-facing response. Previously this was
+    only enforced post-generation via _sync_status_with_actions, which stripped
+    the action but could not fix already-generated response text.
+    """
+    base = (
+        f"UPSTREAM TICKET STATUS (set by deterministic escalation gate — "
+        f"do NOT override): {upstream_status}\n\n"
+    )
+
+    if upstream_status == "replied":
+        base += (
+            "REPLIED STATUS LANGUAGE RULE: The escalation gate determined this "
+            "ticket does NOT require human review. Your 'response' field MUST NOT "
+            "contain any escalation language. Specifically, do NOT write phrases "
+            "such as: 'I have escalated', 'a specialist will follow up', 'our "
+            "technical team will contact you', 'I am routing this to', or any "
+            "similar language implying a human handoff. Respond directly and "
+            "completely from the retrieved context.\n\n"
+        )
+
+    return base
+
+
+# V4 FIX-3: Regex pattern for stripping escalation language from justification.
+_ESCALATION_PHRASE_RE = re.compile(
+    r"(?:escalat\w+\s+(?:to\s+(?:the\s+)?(?:technical|human|support|our)\s+team"
+    r"|this\s+ticket)[^.]*\.?\s*"
+    r"|I\s+have\s+escalat\w+[^.]*\.?\s*)",
+    re.IGNORECASE,
+)
+
+
+def _sync_status_with_actions(state: Dict[str, Any]) -> None:
+    """V4: Strip rogue escalate actions on replied tickets and sanitize justification.
+
+    V4 FIX-3: After stripping escalate_to_human from a replied ticket's
+    actions_taken, also remove escalation phrases from the internal justification
+    field. Previously the justification could contain text like "escalated to
+    technical team" even after the action was stripped, creating a misleading
+    internal audit trail.
+
+    V3 primary fix: SYSTEM_INSTRUCTION Rule 5 + V4 FIX-2 language guard now
+    instruct the LLM not to add escalate_to_human or escalation language when
+    upstream status=replied, so this guard rarely fires. When it does fire,
+    the action is stripped and justification is cleaned rather than flipping
+    status, to preserve the gate decision.
     """
     if state.get("status") != "replied":
         return
@@ -299,17 +350,35 @@ def _sync_status_with_actions(state: Dict[str, Any]) -> None:
         a.get("action") == "escalate_to_human"
         for a in (state.get("actions_taken") or [])
     )
-    if has_escalate:
-        logger.warning(
-            "V3 belt-and-suspenders: escalate_to_human found despite status=replied "
-            "— stripping the action instead of flipping status (gate decision preserved). "
-            "ticket_id=%s",
-            state.get("ticket_id", "unknown"),
-        )
-        state["actions_taken"] = [
-            a for a in state["actions_taken"]
-            if a.get("action") != "escalate_to_human"
-        ]
+    if not has_escalate:
+        return
+
+    logger.warning(
+        "V4 belt-and-suspenders: escalate_to_human found despite status=replied "
+        "— stripping action and sanitizing justification (gate decision preserved). "
+        "ticket_id=%s",
+        state.get("ticket_id", "unknown"),
+    )
+
+    # Strip the rogue action.
+    state["actions_taken"] = [
+        a for a in state["actions_taken"]
+        if a.get("action") != "escalate_to_human"
+    ]
+
+    # V4 FIX-3: Remove escalation phrases from justification so the internal
+    # audit trail doesn't contradict the replied status.
+    if state.get("justification"):
+        cleaned = _ESCALATION_PHRASE_RE.sub("", state["justification"])
+        # Clean up any dangling separators left by the substitution.
+        cleaned = re.sub(r"\s*\|\s*\|", " |", cleaned).strip(" |")
+        if cleaned != state["justification"]:
+            logger.debug(
+                "Justification sanitized to remove escalation language. "
+                "ticket_id=%s",
+                state.get("ticket_id", "unknown"),
+            )
+        state["justification"] = cleaned
 
 
 def _build_action_audit_note(
@@ -340,13 +409,12 @@ async def run_stage_7(
 ) -> Dict[str, Any]:
     """Generate a grounded customer-facing response via Gemini structured output.
 
-    V3.1: Language requirement block injected into prompt when customer wrote
-    in a non-English language (language_confirm != "en"), ensuring consistent
-    non-English responses across all tickets.
+    V4: NUMERIC PRECISION rule (Rule 11) added to SYSTEM_INSTRUCTION; upstream
+    status block now includes replied-ticket escalation language guard; and
+    _sync_status_with_actions also sanitizes the justification field.
 
-    V3: upstream status is injected into the prompt so the LLM can respect
-    the gate decision and avoid adding escalate_to_human when status=replied.
-    Only SECURITY_BLOCK skips the API call entirely.
+    V3.1: Language requirement block injected for non-English tickets.
+    V3: Upstream status injected to respect gate decisions.
 
     Args:
         state:      The current TicketState dictionary.
@@ -355,7 +423,7 @@ async def run_stage_7(
     Returns:
         The updated TicketState dictionary.
     """
-    logger.debug("Stage 7 Generation V3.1 starting.")
+    logger.debug("Stage 7 Generation V4 starting.")
 
     # ── SECURITY_BLOCK: hard stop ─────────────────────────────────────────────
     if state.get("status") == "SECURITY_BLOCK":
@@ -367,21 +435,19 @@ async def run_stage_7(
         state["source_documents"] = ""
         return state
 
-    # ── Build context string ─────────────────────────────────────────────────
+    # ── Build context string ──────────────────────────────────────────────────
     chunks: List[Dict[str, Any]] = state.get("retrieved_chunks", [])
     context_str = _build_context_string(chunks)
 
-    # ── V3 FIX-2: Inject upstream status so LLM respects gate decision ────────
+    # ── V4 FIX-2: Inject upstream status with replied-ticket language guard ───
     upstream_status = state.get("status") or "not_set"
+    upstream_status_block = _build_upstream_status_block(upstream_status)
 
     escalation_note = _build_escalation_note(state)
-
-    # ── V3.1 FIX-1: Inject language requirement for non-English tickets ───────
-    language_note = _build_language_note(state)
+    language_note   = _build_language_note(state)
 
     contents = (
-        f"UPSTREAM TICKET STATUS (set by deterministic escalation gate — do NOT override): "
-        f"{upstream_status}\n\n"
+        f"{upstream_status_block}"
         f"Context Grounding Chunks:\n{context_str}\n\n"
         f"Customer Conversation History:\n{state.get('issue_tokenized', '')}"
         f"{escalation_note}"
@@ -450,18 +516,18 @@ async def run_stage_7(
             existing.append(new_action)
     state["actions_taken"] = existing
 
-    # ── Audit trail (always, not only on status change) ────────────────────────
+    # ── Audit trail ───────────────────────────────────────────────────────────
     audit_note = _build_action_audit_note(upstream_names, existing)
     if audit_note:
         state["justification"] = (
             (state.get("justification") or "").rstrip(" |") + " | " + audit_note
         ).lstrip(" |")
 
-    # ── V3 belt-and-suspenders: strip rogue escalate actions on replied tickets ─
+    # ── V4: Strip rogue escalate actions and sanitize justification ───────────
     _sync_status_with_actions(state)
 
     logger.debug(
-        "Stage 7 (V3.1) complete. status=%s, sources=%d, actions=%d, lang=%s",
+        "Stage 7 (V4) complete. status=%s, sources=%d, actions=%d, lang=%s",
         state.get("status"),
         len(validated_sources),
         len(state["actions_taken"]),
