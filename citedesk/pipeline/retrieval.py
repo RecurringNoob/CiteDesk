@@ -78,15 +78,15 @@ def get_resources() -> Resources:
     if _resources is not None:
         return _resources
 
+    paths = {n: INDEX_DIR / n for n in ("index.faiss", "metadata.json", "bm25_corpus.json.gz")}
+    missing = [str(p) for p in paths.values() if not p.exists()]
+    if missing:  # checked first so the message never depends on which libraries are installed
+        raise FileNotFoundError(
+            f"Search index not found in {INDEX_DIR}. Build it first with: citedesk index")
+
     import faiss
     from rank_bm25 import BM25Okapi
     from sentence_transformers import SentenceTransformer
-
-    paths = {n: INDEX_DIR / n for n in ("index.faiss", "metadata.json", "bm25_corpus.json.gz")}
-    missing = [str(p) for p in paths.values() if not p.exists()]
-    if missing:
-        raise FileNotFoundError(
-            f"Search index not found ({', '.join(missing)}). Build it with: citedesk index")
 
     logger.info("Loading index from %s", INDEX_DIR)
     index = faiss.read_index(str(paths["index.faiss"]))

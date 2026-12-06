@@ -38,7 +38,11 @@ def _cmd_run(args: argparse.Namespace) -> int:
     if args.concurrency:
         os.environ["MAX_CONCURRENCY"] = str(args.concurrency)
     trace = args.trace or args.output.with_name("output_trace.jsonl")
-    asyncio.run(run(args.input, args.output, trace, Settings.from_env()))
+    try:
+        asyncio.run(run(args.input, args.output, trace, Settings.from_env()))
+    except FileNotFoundError as exc:  # e.g. the search index has not been built yet
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     return 0
 
 

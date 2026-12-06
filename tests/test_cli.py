@@ -10,13 +10,31 @@ def test_parser_exposes_all_commands():
     assert p.parse_args(["calibrate", "--labels", "l.csv", "--force"]).force is True
 
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _ignore_developer_dotenv(monkeypatch):
+    """The CLI loads ./.env at startup; tests must not depend on the developer's own key file."""
+    monkeypatch.setattr("citedesk.cli._load_env", lambda: None)
+
+
 def test_run_requires_an_api_key(monkeypatch, capsys):
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
-    try:
+    with pytest.raises(SystemExit) as exc:
         main(["run"])
-    except SystemExit as exc:
-        assert exc.code == 1
+    assert exc.value.code == 1
     assert "GOOGLE_API_KEY" in capsys.readouterr().err
+
+
+def test_run_without_an_index_gives_a_helpful_message_not_a_traceback(monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("GOOGLE_API_KEY", "fake-key")
+    monkeypatch.setattr("citedesk.pipeline.retrieval.INDEX_DIR", tmp_path / "no-index")
+    with pytest.raises(SystemExit) as exc:
+        main(["run", "--input", "examples/tickets.csv", "--output", str(tmp_path / "out.csv")])
+    assert exc.value.code == 1
+    err = capsys.readouterr().err
+    assert "citedesk index" in err and "Traceback" not in err
 
 
 def test_validate_reports_missing_file(tmp_path):
