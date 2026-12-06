@@ -1,0 +1,36 @@
+# Corpus curation rules.
+#
+# These used to be hard-coded in ingest.py / retrieval.py as one-off fixes for
+# specific sample tickets. They now live here, with the reason for each rule, so
+# they are reviewable data rather than hidden code.
+
+# Files excluded from the index. A file is skipped if ANY listed condition on a
+# rule matches.
+skip:
+  - name: index.md
+    reason: Pure navigation page (bullet-point links only).
+  - name_contains: release-notes
+    reason: Changelog entries, not answer content.
+  - parent_dir: release-notes
+    reason: Changelog entries, not answer content.
+  - name: comprehensive-history-digital-payment-networks.md
+    reason: Long historical essay with no operational support content; pollutes Visa retrieval.
+  - name: understanding-large-language-models-primer.md
+    reason: Off-domain LLM primer inside a product corpus.
+  - name: dispute-resolution-updated-2026.md
+    reason: >
+      Contradicts the authoritative visa/support.md (claims the network handles
+      disputes directly). Quarantined; the authoritative document is preferred.
+  - name: changelog-visa-policy-updates-q1-2026.md
+    reason: Changelog-style file whose policy statements contradict the authoritative Visa docs.
+
+# Documents force-included when a query mentions one of the keywords. Use sparingly:
+# this is a patch for known BM25/embedding blind spots, and every entry should be
+# backed by an evaluation case.
+pinned_docs:
+  - company: devplatform
+    keywords: [nonprofit, educational, bootcamp, discount, free plan, free tier, ngo, charity]
+    path: data/devplatform/educational-nonprofit-pricing.md
+  - company: devplatform
+    keywords: [codepair, codescreen, code pair, code screen, hackerrank glossary, glossary]
+    path: data/devplatform/screen/getting-started/3572240492-hackerrank-glossary.md

@@ -1,0 +1,11 @@
+# AI Coding Style Guide
+You are an expert Machine Learning Engineer. When writing Python code for this repository, you must strictly adhere to the following rules:
+
+1. **Strict Typing:** Every function signature must have complete Python type hints (e.g., `def parse_ticket(ticket: dict) -> str:`).
+2. **Docstrings:** Use Google-style docstrings for every class and major pipeline function.
+3. **No Blocking I/O:** Since the main pipeline is asynchronous, never use blocking network calls (like `requests`). Use `aiohttp` or the async clients for external APIs.
+4. **Determinism:** If you use `random`, you must seed it. If you use an LLM API, you must explicitly set `temperature=0.0`.
+5. **Clean Failures:** Never use broad `except Exception:` blocks without logging the exact error. Catch specific exceptions (e.g., `aiohttp.ClientError`).
+6. **No Magic Strings:** Define configuration values (like max token limits, default confidence scores, or model names) as constants at the top of the file or in a `config.py` file.
+7. **Architectural Truth:** For system design and pipeline logic, always defer to `code/ARCHITECTURE.md`. Do not invent new stages.
+8. **State Tracking:** After completing a file, remind the user to update `STATE.md`.

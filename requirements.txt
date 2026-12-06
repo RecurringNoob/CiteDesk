@@ -1,0 +1,13 @@
+# Runtime dependencies. `pip install -e .` installs the same set from pyproject.toml.
+google-genai>=1.0
+faiss-cpu
+sentence-transformers
+rank-bm25
+langchain-text-splitters
+langdetect
+presidio-analyzer
+spacy
+jsonschema
+numpy
+pyyaml
+python-dotenv
