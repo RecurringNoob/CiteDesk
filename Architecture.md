@@ -2,7 +2,7 @@
 
 **Architecture Design Document**
 
-MLE Hiring Challenge — v2.0
+MLE Hiring Challenge — v1.0
 
 May 2026
 
