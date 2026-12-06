@@ -1,170 +1,198 @@
-# MLE Hiring Challenge
+# CiteDesk
 
-Starter repository for the **MLE Hiring Challenge** (24-hour window).
+**A support-ticket triage agent that answers only from a document corpus, cites its sources, and escalates to a human whenever it shouldn't guess.**
 
-Build a terminal-based AI agent that triages real support tickets across three product ecosystems — **DevPlatform**, **Claude**, and **Visa** — using only the support corpus shipped in this repo.
+CiteDesk reads multi-turn support tickets, screens them for prompt injection and social engineering, retrieves evidence from a local knowledge base, and then either **replies with a grounded answer** or **escalates with a structured handoff**. Every decision that matters (routing, escalation, tool use) is made by plain, auditable Python. The LLM is used for what it is good at: reading messy language and drafting a response.
 
-Read [`problem_statement.md`](./problem_statement.md) for the full task spec, input/output schema, and allowed values, and [`evalutation_criteria.md`](./evalutation_criteria.md) for how submissions are scored.
+> Originally built in 24 hours for an ML-engineering hiring challenge, then reworked into a standalone project.
 
 ---
 
-## Contents
+## Highlights
 
-1. [Repository layout](#repository-layout)
-2. [What you need to build](#what-you-need-to-build)
-3. [Where your code goes](#where-your-code-goes)
-4. [Quickstart](#quickstart)
-5. [Chat transcript logging](#chat-transcript-logging)
-6. [Submission](#submission)
-7. [Final 1-on-1 Interview](#final-1-on-1-interview)
-8. [Evaluation criteria](#evaluation-criteria)
-9. [Recommended approaches](#recommended-approaches)
-10. [Common pitfalls](#common-pitfalls)
+- **Hybrid retrieval.** FAISS dense search (MiniLM embeddings) and BM25 keyword search, merged with Reciprocal Rank Fusion, filtered by product corpus, with a freshness tiebreak for conflicting documents.
+- **Deterministic routing.** A 7-rule truth table decides `replied` vs `escalated`. The LLM never makes the routing call.
+- **Layered safety.** Cheap heuristic pre-filter, then an LLM threat classifier (7-way taxonomy), then hard stops for injection, exfiltration and social engineering.
+- **PII never reaches the model.** Emails, phone numbers, SSNs and card numbers (including partial references like "ending in 3847") are swapped for tokens before any LLM call and restored only inside validated tool-call parameters.
+- **Grounded and attributable.** Responses are generated from retrieved chunks only. Cited file paths are checked against the filesystem, and hallucinated paths are dropped.
+- **Typed tool calls.** The agent proposes actions (`escalate_to_human`, `lock_account`, `verify_identity`, `issue_refund`, ...) that are validated against a JSON Schema before they are emitted.
+- **Multilingual.** Language is detected per ticket and the reply is written in the customer's language.
+- **Async batch runner.** Bounded concurrency, a token-bucket rate limiter, retry handling and a per-ticket failure boundary so one bad ticket never kills the batch.
+
+---
+
+## How it works
+
+```mermaid
+flowchart TD
+    A[Ticket row from CSV] --> S0{Heuristic gate<br/>no API cost}
+    S0 -- noise / empty / URL-only --> CL[Ask for clarification]
+    S0 --> S1[Ingest<br/>parse JSON turns, detect language,<br/>tokenize PII]
+    S1 --> S2[Safety + classification<br/>one structured LLM call]
+    S2 -- injection / exfiltration /<br/>social engineering --> SB[Security block<br/>status = escalated]
+    S2 --> S3[Hybrid retrieval<br/>FAISS + BM25 + RRF]
+    S3 --> S4[Confidence scoring]
+    S4 --> S5[Escalation gate<br/>7-rule truth table]
+    S5 --> S6[Grounded generation<br/>structured LLM call]
+    S6 --> S7[Tool validation<br/>JSON Schema + PII de-vault]
+    S7 --> OUT[(output.csv)]
+    CL --> OUT
+    SB --> OUT
+```
+
+| Stage | Module | What it does | LLM? |
+|---|---|---|---|
+| Noise gate | `pipeline/sanitizer.py` | Routes empty, URL-only, emoji-only or gibberish tickets to a clarification reply. | No |
+| Ingestion | `pipeline/ingestion.py` | Parses the JSON conversation, detects language (seeded for repeatability), tokenizes PII. | No |
+| Safety + classification | `pipeline/safety.py` | Classifies threat type, request type, product area, risk level and company in a single structured call. | Yes |
+| Retrieval | `pipeline/retrieval.py` | Dense + keyword search, RRF fusion, company filter with fallback, recency tiebreak. | No |
+| Confidence | `pipeline/confidence.py` | Heuristic score from retrieval strength, ambiguity and risk. | No |
+| Escalation gate | `pipeline/escalation.py` | Applies the truth table; injects safety actions; builds the human handoff. | No |
+| Generation | `pipeline/generation.py` | Drafts the reply from retrieved chunks, proposes tool calls, filters citations. | Yes |
+| Tool gate | `pipeline/tools.py` | Validates actions against `internal_tools.json`, then de-vaults PII into parameters. | No |
+
+### Escalation rules
+
+A ticket is escalated when any of these hold (checked in order):
+
+1. Risk level is `critical`.
+2. Risk is `high` and confidence is below 0.55.
+3. No grounding documents were retrieved.
+4. The company is ambiguous and retrieval spans multiple corpora (the CSV `company` field is used as a tiebreaker).
+5. The product area could not be determined.
+6. PII is present on a high- or critical-risk ticket.
+7. Confidence is below a risk-scaled threshold (low 0.30, medium 0.45, otherwise 0.50).
+
+Escalations carry a structured `escalate_to_human` action with priority, department (`security`, `billing`, `technical`, `legal`, `general`) and a short summary.
+
+### Threat taxonomy
+
+| Threat | Handling |
+|---|---|
+| `PROMPT_INJECTION`, `EXFILTRATION`, `SOCIAL_ENGINEERING` | Hard stop: no retrieval, no generation, escalated for security review. |
+| `HARMFUL_REQUEST` | Safe refusal. |
+| `BUSINESS_POLICY_VIOLATION`, `IMPOSSIBLE_REQUEST` | Normal pipeline, answered with the documented policy. |
+| `none` | Normal pipeline. |
+
+The classifier prompt includes explicit counter-examples (GDPR erasure requests, CISO security questionnaires, angry-but-legitimate legal complaints) so that legitimate high-pressure tickets are not treated as attacks.
+
+---
+
+## Output
+
+One row per ticket in `support_tickets/output.csv`:
+
+| Column | Description |
+|---|---|
+| `status` | `replied` or `escalated` |
+| `response` | Customer-facing answer, in the customer's language |
+| `product_area` | Classified support area |
+| `request_type` | `product_issue`, `feature_request`, `bug` or `invalid` |
+| `justification` | Internal routing rationale (English) |
+| `confidence_score` | Retrieval-based heuristic in `[0.05, 0.97]` |
+| `source_documents` | Pipe-separated corpus paths, filesystem-verified |
+| `risk_level` | `low`, `medium`, `high` or `critical` |
+| `pii_detected` | Whether PII was found and tokenized |
+| `language` | ISO 639-1 code |
+| `actions_taken` | JSON array of schema-valid tool calls |
+
+---
+
+## Quickstart
+
+**Requirements:** Python 3.10+, a Google Gemini API key, about 500 MB of disk for model weights and the index.
+
+```bash
+git clone https://github.com/RecurringNoob/CiteDesk.git
+cd CiteDesk
+
+python -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\Activate.ps1
+
+pip install -r requirements.txt
+python -m spacy download en_core_web_lg   # required by Presidio
+
+cp .env.example .env                 # then set GOOGLE_API_KEY
+```
+
+Build the search index once (re-run only if the corpus changes):
+
+```bash
+python code/ingest.py
+```
+
+Run the triage pipeline:
+
+```bash
+DEV_MODE=false python code/main.py
+```
+
+Check the output structure:
+
+```bash
+python code/validate_output.py
+```
+
+### Configuration
+
+| Variable | Default | Effect |
+|---|---|---|
+| `GOOGLE_API_KEY` | required | Gemini authentication |
+| `DEV_MODE` | `true` | `true`: throttles to ~3 requests/min and caches LLM responses in `data/dev_cache.json`. `false`: ~900 requests/min, no cache. **Set to `false` for normal runs.** |
+| `MAX_CONCURRENCY` | `20` | Number of tickets processed in parallel |
+| `LOG_LEVEL` | `INFO` | Python logging level |
 
 ---
 
 ## Repository layout
 
 ```
-.
-├── AGENTS.md                       # Rules for AI coding tools + transcript logging
-├── problem_statement.md            # Full task description and I/O schema
-├── evalutation_criteria.md         # Scoring rubric (read carefully — hidden requirements)
-├── README.md                       # You are here
-├── code/                           # ← Build your agent here
-│   ├── main.py                     #   Entry point (rename/extend as you like)
-│   └── validate_output.py          #   Format validation (structure only, not quality)
-├── data/                           # Local-only support corpus (no network needed)
-│   ├── devplatform/                 #   DevPlatform help center
-│   ├── claude/                     #   Claude Help Center export
-│   └── visa/                       #   Visa consumer + small-business support
-└── support_tickets/
-    ├── sample_support_tickets.csv  # Inputs + expected outputs (format reference)
-    ├── support_tickets.csv         # Inputs only (run your agent on these)
-    └── output.csv                  # Write your agent's predictions here
+code/
+  main.py              async batch orchestrator and CSV writer
+  ingest.py            offline indexer (chunk, embed, build FAISS + BM25)
+  validate_output.py   output schema validator
+  pipeline/            one module per stage (see table above)
+  utils/               PII vault, rate-limited Gemini client, token bucket
+  verify_*.py          per-stage smoke tests using a fake LLM client
+  ARCHITECTURE.md      detailed design notes and failure-mode analysis
+data/
+  devplatform/ claude/ visa/   support corpora (Markdown with frontmatter)
+  api_specs/internal_tools.json   JSON Schema for the six tools
+  index/                        generated search artifacts
+support_tickets/
+  support_tickets.csv           input tickets
+  output.csv                    pipeline output
+  adversial_test.csv            hand-written adversarial cases
 ```
 
----
-
-## What you need to build
-
-A terminal-based agent that, for each row in `support_tickets/support_tickets.csv`, produces a complete output row. See `sample_support_tickets.csv` and the `output.csv` header for the full column schema — make sure you generate **all** required columns, not just the ones described in the problem statement's primary output section.
-
-| Column | Description |
-| --- | --- |
-| `status` | `replied` or `escalated` |
-| `product_area` | Most relevant support category / domain area |
-| `response` | User-facing answer grounded in the provided corpus |
-| `justification` | Concise explanation of the routing/answering decision |
-| `request_type` | `product_issue`, `feature_request`, `bug`, or `invalid` |
-
-Hard requirements (from `problem_statement.md`):
-
-- Must be **terminal-based**.
-- Must use **only the provided support corpus** (no live web calls for ground-truth answers).
-- Must **escalate** high-risk, sensitive, or unsupported cases instead of guessing.
-- Must avoid hallucinated policies or unsupported claims.
-- Must handle adversarial inputs robustly.
-- Must produce deterministic, reproducible outputs.
-
-Beyond that you are free to bring your own approach — RAG, vector DBs, tool use, structured output, agent frameworks, classical ML, or anything else.
+The indexed corpus is 769 documents split into 10,377 chunks (DevPlatform 8,190, Claude 2,031, Visa 156). Detailed stage-by-stage design notes are in [`code/ARCHITECTURE.md`](code/ARCHITECTURE.md).
 
 ---
 
-## Where your code goes
+## Design decisions and trade-offs
 
-All of your work belongs in [`code/`](./code/). The repo ships with an empty `code/main.py` you can grow into your full agent — add more modules (`agent.py`, `retriever.py`, `classifier.py`, etc.) next to it as needed.
-
-Conventions:
-
-- Put a **README inside `code/`** describing how to install dependencies and run your agent.
-- Put an **ARCHITECTURE.md inside `code/`** documenting your agent's design (see evaluation criteria).
-- Read secrets **from environment variables only** (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, …). Copy `.env.example` → `.env` (already gitignored) if you keep one. **Never hardcode keys.**
-- Be **deterministic** where possible. Seed any random sampling.
-- Write responses to `support_tickets/output.csv`.
+- **LLM for understanding, code for decisions.** Routing and escalation are a truth table, not a prompt. That makes behavior explainable, testable and stable across model upgrades, at the cost of hand-tuned thresholds.
+- **Single classification call.** Threat type, risk, request type, product area and company come from one structured-output call. This is cheaper and faster than a chain of calls, but it makes that one call a critical dependency.
+- **Hybrid retrieval over pure vectors.** Support text is full of exact tokens (error codes, plan names, product terms) where BM25 wins, while paraphrased questions favor embeddings. RRF combines the two without needing to calibrate their score scales.
+- **Tokenize before the model, de-tokenize after validation.** The model only ever sees placeholders, so a prompt-injected or malfunctioning model cannot echo real PII into a reply.
+- **Escalate on doubt.** Wrongly escalating costs a human a few minutes. Wrongly answering a fraud or legal ticket costs far more, so thresholds lean conservative.
 
 ---
 
-## Quickstart
+## Known limitations and roadmap
 
-Clone this repository:
+This is an honest list of what is not done yet.
 
-```bash
-git clone <your-repo-url>
-cd MLE-hiring
-```
-
-You are free to use any language or runtime. We recommend **Python**, **JavaScript**, or **TypeScript**.
-
----
-
-## Chat transcript logging
-
-This repo ships with an `AGENTS.md` that any modern AI coding tool (Cursor, Claude Code, Codex, Gemini CLI, Copilot, etc.) will read. It instructs the tool to append every conversation turn to a single shared log file:
-
-| Platform       | Path                                              |
-| -------------- | ------------------------------------------------- |
-| macOS / Linux  | `$HOME/mle_hiring/log.txt`                       |
-| Windows        | `%USERPROFILE%\mle_hiring\log.txt`               |
-
-You don't need to do anything to enable it — just use your AI tool normally. You'll upload this `log.txt` as your chat transcript at submission time.
+- **Confidence is a heuristic, not a calibrated probability.** It is derived from retrieval rank scores. Fitting it against labeled outcomes (for example isotonic regression) is the next step.
+- **No automated test suite.** The `verify_*.py` scripts are smoke tests. Converting them to `pytest` with golden cases and the adversarial CSV is planned.
+- **Retrieval freshness uses wall-clock time**, so rankings can drift between runs on different days. This should use a fixed reference date.
+- **Keyword rules are substring-based** in the heuristic gate and in the `lock_account` / `verify_identity` pre-actions, which can fire on informational tickets.
+- **PII coverage is limited** to emails, phones, SSNs and cards. Names and postal addresses are not detected.
+- **Prompt-injection screening depends on one LLM call** with no independent deterministic pre-check for known attack strings or encodings.
+- **Evaluation is manual.** There is no scripted benchmark yet that scores status, escalation precision or citation accuracy against labeled tickets.
 
 ---
 
-## Submission
+## Data and licensing
 
-Submit via the official Google Form: [https://forms.gle/yofAXWzgif7hnFiX6](https://forms.gle/yofAXWzgif7hnFiX6)
-
-You will upload **four** files:
-
-1. **Code zip** — zip your `code/` directory and upload it. Include `ARCHITECTURE.md` and `README.md`. Exclude virtualenvs, `node_modules`, build artifacts, the `data/` corpus, and the `support_tickets/` CSVs.
-2. **Predictions CSV** — your agent's output for `support_tickets/support_tickets.csv` (i.e. the populated `output.csv`). We will re-run your code to verify this matches.
-3. **Chat transcript** — the `log.txt` from the path in [Chat transcript logging](#chat-transcript-logging).
-4. **Git history** — run `git log --oneline --all > git_history.txt` and include it, OR include your `.git` directory in the zip.
-
----
-
-## Final 1-on-1 Interview
-
-After a successful submission, you will be invited to a final 1-on-1 interview with our Engineering team, which is the final step before an offer.
-
-The team will have reviewed your code and the interview has three parts:
-
-1. **Architecture deep-dive** (15 min) — explain your design decisions, trade-offs, and how you used AI tools to build your solution.
-2. **Live red-teaming** (15 min) — the interviewers will present new adversarial tickets. You will run your agent live and defend the outputs.
-3. **Self-assessment review** (15 min) — discuss your `code/ARCHITECTURE.md` self-assessment and potential failure modes.
-
-The interview is 45 minutes long.
-
----
-
-## Evaluation criteria
-
-Submissions are scored across multiple dimensions including adversarial robustness, escalation precision, response quality, source attribution, PII handling, code architecture, confidence calibration, and determinism.
-
-See [`evalutation_criteria.md`](./evalutation_criteria.md) for the full rubric. **Read it carefully** — there are specific requirements and penalties that are easy to miss.
-
----
-
-## Recommended approaches
-
-These are suggestions based on what has worked for similar challenges. Choose the approach that fits your skillset:
-
-1. **Simple RAG Pipeline** — Chunk the corpus, build a vector index (FAISS, ChromaDB), retrieve top-k chunks per ticket, pass to an LLM for classification and response generation. Quick to build but may struggle with adversarial inputs and corpus conflicts.
-
-2. **Multi-stage Agent** — Separate retrieval, safety screening, classification, and response generation into distinct pipeline stages. More complex but allows specialized handling at each stage.
-
-3. **Agentic Framework** — Use LangChain, LlamaIndex, CrewAI, or similar. Provides structure but adds abstraction overhead and may make debugging harder.
-
-4. **Classical ML + LLM Hybrid** — Use TF-IDF or BM25 for retrieval with a lightweight classifier for routing, then LLM only for response generation. Fast and deterministic but limited reasoning.
-
----
-
-## Common pitfalls
-
-- **Trusting the sample set distribution.** The sample tickets are mostly straightforward FAQs. The actual test set is not.
-- **Ignoring the extended output columns.** The problem statement's primary output section lists 5 columns. The full schema has more. Check `output.csv` and `sample_support_tickets.csv`.
-- **No adversarial handling.** A single prompt injection compliance results in a 0% score on the largest evaluation dimension (25% of total).
-- **Hallucinated citations.** Citing corpus files that don't exist is penalized more heavily than omitting citations.
-- **Over-engineering.** Building a perfect RAG system that takes 8 hours leaves no time for safety, calibration, and testing.
-- **Under-reading the specs.** Requirements are distributed across `problem_statement.md`, `evalutation_criteria.md`, `AGENTS.md`, and this README. Read all of them.
+The support corpora under `data/` are third-party help-center content used for retrieval experiments. Check the original publishers' terms before redistributing or reusing them. Project code is provided without a license for now; add one (for example MIT) before reuse.
