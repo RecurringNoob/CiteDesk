@@ -4,6 +4,18 @@
 # specific sample tickets. They now live here, with the reason for each rule, so
 # they are reviewable data rather than hidden code.
 
+# Provenance gating. Genuine scraped help-center pages carry a `source_url` in their frontmatter.
+# Documents without one cannot be attributed to anyone, and in this corpus they include invented
+# policies that contradict the real pages (e.g. an unsourced file filed under the Claude corpus
+# claimed Visa's Zero Liability policy excludes PIN-shared transactions; no real Visa page says so).
+# With this on, such documents are not indexed unless listed under `trusted_unsourced`.
+require_source_url: true
+
+# Unsourced documents you have verified and vouch for.
+trusted_unsourced:
+  - path: data/devplatform/educational-nonprofit-pricing.md
+    reason: Pinned below as the authoritative pricing page for institutions and nonprofits.
+
 # Files excluded from the index. A file is skipped if ANY listed condition on a
 # rule matches.
 skip:

@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.2.2: corpus integrity, found in the second live run
+
+**Rebuild the index after applying (`citedesk index`); the old index still contains the excluded files.**
+
+- ✱ **A planted document supplied a policy claim to a customer.** The ticket-4 reply said Visa's Zero
+  Liability "does not apply to transactions authorized with your PIN if you shared that PIN ... or
+  to certain commercial/business card programs". No genuine Visa page says that. It came from an
+  unsourced file (no `source_url`) filed under the Claude corpus, which the indexer's "H1 mismatch"
+  correction then moved *into* the Visa corpus. The hand-written skip list cannot catch what nobody
+  has listed, so indexing now requires provenance: a document without `source_url` is excluded
+  unless it is on the `trusted_unsourced` allowlist. 11 of the 790 files were newly excluded
+  (several contradict genuine pages, e.g. a "tests expire after 30 days" policy against the real
+  "invitations never expire by default"). Invariants over the real corpus are tested.
+- ✱ **Unknown-company tickets were answered from whichever corpus retrieval happened to hit.** "My
+  payments dashboard shows error code 500" (no product named) got Claude Console advice. If the
+  company is still unknown and raw confidence is below 0.60, the ticket now escalates (rule 4b).
+  When the model finds no company signal, the CSV company is used for retrieval.
+- Chunks were budgeted at 350 tokens but the embedding model reads 256. Measured on the old index
+  this affected roughly 3% of chunks (0.3% certainly), so the impact is small; the budget is now 254
+  and the indexer refuses to run if a model's window is smaller than the budget.
+- The index manifest records the chunk budget, rules fingerprint and excluded files, and
+  `citedesk run` warns when the index is stale.
+
+## 0.2.1: fixes from the first live run
+
+Found by reading real output from a live Gemini run (the offline tests could not see these).
+
+- ✱ **Raw card number in the human-handoff summary.** The `escalate_to_human` summary had PII
+  restored from the vault, so a full card number and email landed in the CSV and any ticket note.
+  The summary is now scrubbed (`[card on file]`); only identifier parameters such as
+  `lock_account.user_identifier` get real values.
+- ✱ **Security blocks routed to `billing`.** A blocked "refund" ticket went to billing because the
+  area keyword won. Security blocks now always go to `security`.
+- ✱ **Informational questions triggered an identity challenge** ("How do I cancel...?",
+  "What happens to my data if I delete my account?"). Only requests do now.
+- ✱ **Company column lost the CSV value** when the model answered `Unknown`; it now falls back to the CSV.
+- **429 retries ignored the provider's hint** (0.6 s / 1.6 s retries against a quota error). The retry
+  loop now waits for Gemini's `retryDelay`, uses a 5 s floor for rate limits, and does not retry a
+  per-day quota. Failures record a safe reason (`rate_limited`, `quota_exhausted`, `timeout`) instead
+  of `LLMError`.
+- Quieter logs (HTTP, SDK and Presidio chatter) and no per-query progress bar.
+- `citedesk run` reports a missing search index with the fix instead of a traceback; CLI tests no
+  longer depend on a developer's `.env`.
+
 ## 0.2.0: portfolio overhaul
 
 Restructured into an installable package (`citedesk`), removed challenge artifacts, fixed the

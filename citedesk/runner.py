@@ -51,6 +51,16 @@ def _clean_company(raw: Any) -> str:
     return value if value.lower() in {"devplatform", "claude", "visa"} else "Unknown"
 
 
+def _pick_company(state: Dict[str, Any], csv_row: Dict[str, Any]) -> str:
+    """Model-inferred company, unless it is 'Unknown'; then the CSV value; then 'Unknown'."""
+    for candidate in (state.get("company_inferred"), state.get("company_csv"),
+                      csv_row.get("Company") or csv_row.get("company")):
+        cleaned = _clean_company(candidate)
+        if cleaned != "Unknown":
+            return cleaned
+    return "Unknown"
+
+
 def build_output_row(csv_row: Dict[str, Any], state: Dict[str, Any]) -> Dict[str, str]:
     """Merge the input row with final pipeline state into the output schema."""
     raw_status = state.get("status") or ""
@@ -58,8 +68,7 @@ def build_output_row(csv_row: Dict[str, Any], state: Dict[str, Any]) -> Dict[str
     return {
         "issue": csv_row.get("Issue") or csv_row.get("issue") or "",
         "subject": state.get("subject") or csv_row.get("Subject") or csv_row.get("subject") or "",
-        "company": state.get("company_inferred") or state.get("company_csv")
-                   or _clean_company(csv_row.get("Company") or csv_row.get("company")),
+        "company": _pick_company(state, csv_row),
         "response": _serialise(state.get("response")),
         "product_area": _serialise(state.get("product_area")),
         "status": _serialise(status),

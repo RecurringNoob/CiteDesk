@@ -102,3 +102,15 @@ async def test_replied_prompt_forbids_escalation_language():
     llm = FakeLLM(generate=gen())
     await run_stage_7(state(), llm)
     assert "REPLIED STATUS LANGUAGE RULE" in llm.calls[0]["contents"]
+
+
+async def test_failure_note_says_why_the_model_call_failed():
+    """Regression: the justification said only 'LLMError', hiding that it was a rate limit."""
+    from citedesk.utils.gemini_client import LLMError
+
+    class Limited(FakeLLM):
+        async def generate_structured(self, *a, **k):
+            raise LLMError("provider text", kind="rate_limited")
+
+    st = await run_stage_7(state(), Limited())
+    assert "rate_limited" in st["justification"] and "provider text" not in st["justification"]

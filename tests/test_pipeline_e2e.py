@@ -163,3 +163,31 @@ async def test_process_ticket_returns_row_and_trace():
     row, trace = await process_ticket(tickets_csv_row("hello there my card is blocked", "s", "Visa"),
                                       FakeLLM(), 7, retrieval_resources=make_resources())
     assert set(row) == set(OUTPUT_COLUMNS) and trace["ticket"] == 7
+
+
+# --- regressions from the first live run ----------------------------------------------------------- #
+RAW_PII = ("4111-1111-1111-1111", "dana.lee@example.com", "001-29-9000")
+
+
+async def test_raw_pii_appears_only_where_it_is_needed():
+    """Raw values may exist in the echoed input (`issue`) and as an action identifier,
+    but never in response, justification, summaries or any other column."""
+    rows = read_tickets(EXAMPLES)
+    out, _ = await batch(rows)
+    for o in out:
+        for col, value in o.items():
+            if col == "issue":
+                continue
+            if col == "actions_taken":
+                for a in json.loads(value):
+                    text = json.dumps({k: v for k, v in a["parameters"].items() if k != "user_identifier"})
+                    assert not any(p in text for p in RAW_PII), (col, text)
+            else:
+                assert not any(p in value for p in RAW_PII), (col, value[:80])
+
+
+async def test_company_column_falls_back_to_the_csv_value():
+    """Regression: the model said 'Unknown' for an injection ticket and the CSV's DevPlatform was lost."""
+    rows = read_tickets(EXAMPLES)
+    out, _ = await batch(rows)
+    assert by_subject(rows, out, "System notice")["company"] == "DevPlatform"

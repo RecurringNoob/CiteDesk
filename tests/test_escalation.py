@@ -164,3 +164,72 @@ def test_short_keywords_do_not_match_inside_words():
 def test_escalation_summary_is_bounded():
     act = build_escalate_action("high", "x", "r" * 900, "i" * 900)
     assert len(act["parameters"]["summary"]) <= 500
+
+
+# --- regressions from the first live run ----------------------------------------------------------- #
+def test_security_block_goes_to_security_even_when_the_area_looks_like_billing():
+    """Regression: a blocked 'refund' ticket was routed to billing, not security."""
+    st = run_stage_5(make_state(status="SECURITY_BLOCK", product_area="billing", risk_level="critical",
+                                justification="Critical security threat detected (SOCIAL_ENGINEERING)."))
+    assert st["actions_taken"][0]["parameters"]["department"] == "security"
+
+
+@pytest.mark.parametrize("text", [
+    "How do I cancel my Claude Pro subscription?",
+    "What happens to my data if I delete my account?",
+    "Where can I find how to close my account?",
+    "I'd like to know how to delete my account.",
+    "Is it possible to cancel my subscription mid-month?",
+])
+def test_how_to_questions_do_not_trigger_an_identity_challenge(text):
+    """Regression: informational questions got a verify_identity action."""
+    st = run_stage_5(make_state(user_text_tokenized=text, issue_tokenized=text))
+    assert "verify_identity" not in names(st)
+
+
+@pytest.mark.parametrize("text", [
+    "Please cancel my subscription",
+    "Delete my account.",
+    "Can you close my account for me?",
+    "How do I log in? Also, delete my account please.",
+])
+def test_actual_requests_still_trigger_an_identity_challenge(text):
+    st = run_stage_5(make_state(user_text_tokenized=text, issue_tokenized=text))
+    assert "verify_identity" in names(st)
+
+
+# --- regression from the second live run: ticket 12 ---------------------------------------------------- #
+def unknown_company(**kw):
+    return make_state(**{"company_inferred": "Unknown", "company_csv": "Unknown",
+                         "retrieved_chunks": [{"company": "claude"}], "confidence_raw": 0.47,
+                         "confidence_score": 0.47, "risk_level": "medium", **kw})
+
+
+def test_unknown_company_with_middling_confidence_escalates():
+    """Regression: 'My payments dashboard shows error 500' (no product named) was answered with
+    Claude-specific advice because retrieval happened to land in the Claude corpus."""
+    st = run_stage_5(unknown_company())
+    assert st["status"] == "escalated" and st["escalation_rule"] == "rule_4b_unknown_company"
+    assert "retrieval alone" in st["justification"]
+
+
+def test_unknown_company_with_strong_evidence_is_answered():
+    st = run_stage_5(unknown_company(confidence_raw=0.80, confidence_score=0.80))
+    assert st["status"] == "replied"
+
+
+def test_out_of_scope_tickets_do_not_need_a_company():
+    st = run_stage_5(unknown_company(request_type="invalid", confidence_raw=0.35, confidence_score=0.35,
+                                     risk_level="low"))
+    assert st["status"] == "replied"
+
+
+def test_known_company_is_unaffected_by_the_new_rule():
+    st = run_stage_5(unknown_company(company_inferred="Claude", company_csv="Claude"))
+    assert st["status"] == "replied"
+
+
+def test_csv_tiebreak_resolution_avoids_the_unknown_company_rule():
+    st = run_stage_5(unknown_company(company_csv="Visa",
+                                     retrieved_chunks=[{"company": "visa"}, {"company": "claude"}]))
+    assert st["status"] == "replied" and st["company_inferred"] == "visa"

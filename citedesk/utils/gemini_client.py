@@ -15,6 +15,7 @@ import json
 import logging
 import os
 import random
+import re
 from pathlib import Path
 from typing import Any, Dict, Optional, Protocol
 
@@ -40,7 +41,51 @@ class LLMClient(Protocol):
 
 
 class LLMError(RuntimeError):
-    """Raised when a structured generation fails after all retries."""
+    """Raised when a structured generation fails after all retries.
+
+    ``kind`` is a short, safe-to-log reason: ``rate_limited``, ``quota_exhausted``,
+    ``timeout``, ``bad_output`` or ``error``. It never contains provider message text.
+    """
+
+    def __init__(self, message: str, kind: str = "error") -> None:
+        super().__init__(message)
+        self.kind = kind
+
+
+def failure_reason(exc: BaseException) -> str:
+    """Short reason for an LLM failure, suitable for justification text."""
+    return exc.kind if isinstance(exc, LLMError) else type(exc).__name__
+
+
+_RETRY_DELAY_RE = re.compile(
+    r"retry[_ ]?(?:delay|in)\W{0,4}(\d+(?:\.\d+)?)\s*s", re.IGNORECASE)
+_MAX_SERVER_HINT_S = 90.0
+_RATE_LIMIT_FLOOR_S = 5.0
+
+
+def retry_after_seconds(exc: BaseException) -> Optional[float]:
+    """Delay suggested by the provider ("retryDelay": "23s" / "retry in 23.4s"), if any."""
+    m = _RETRY_DELAY_RE.search(str(exc))
+    return min(float(m.group(1)), _MAX_SERVER_HINT_S) if m else None
+
+
+def is_daily_quota_exhausted(exc: BaseException) -> bool:
+    """A per-DAY quota will not clear within a retry window; retrying only wastes time."""
+    text = str(exc)
+    return "PerDay" in text or "per day" in text.lower()
+
+
+def classify_failure(exc: BaseException) -> str:
+    if isinstance(exc, asyncio.TimeoutError):
+        return "timeout"
+    if isinstance(exc, json.JSONDecodeError):
+        return "bad_output"
+    if is_daily_quota_exhausted(exc):
+        return "quota_exhausted"
+    text = str(exc).upper()
+    if "429" in text or "RESOURCE_EXHAUSTED" in text:
+        return "rate_limited"
+    return "error"
 
 
 def _is_retryable(exc: Exception) -> bool:
@@ -153,11 +198,21 @@ class GeminiClient:
                 return copy.deepcopy(result)
             except Exception as exc:  # noqa: BLE001 - classified below
                 last_exc = exc
+                if is_daily_quota_exhausted(exc):
+                    logger.error("Daily quota exhausted; not retrying. Wait for the reset, use another "
+                                 "key/model, or lower GEMINI_RPM.")
+                    break
                 if not _is_retryable(exc) or attempt == self.settings.max_retries - 1:
                     break
                 delay = backoff_delay(attempt)
-                logger.warning("LLM call failed (%s: %s); retry %d in %.1fs",
-                               type(exc).__name__, str(exc)[:120], attempt + 1, delay)
+                hint = retry_after_seconds(exc)
+                if hint is not None:                      # the provider knows better than our guess
+                    delay = max(delay, hint + 1.0)
+                elif classify_failure(exc) == "rate_limited":
+                    delay = max(delay, _RATE_LIMIT_FLOOR_S)
+                logger.warning("LLM call failed (%s); retry %d/%d in %.1fs",
+                               classify_failure(exc), attempt + 1, self.settings.max_retries - 1, delay)
                 await asyncio.sleep(delay)
 
-        raise LLMError(f"Gemini call failed: {type(last_exc).__name__}") from last_exc
+        kind = classify_failure(last_exc) if last_exc else "error"
+        raise LLMError(f"Gemini call failed ({kind})", kind=kind) from last_exc

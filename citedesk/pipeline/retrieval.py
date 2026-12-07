@@ -23,10 +23,10 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from citedesk.config import (
-    EMBEDDING_MODEL, FAISS_PREFETCH_MULT, FRESH_DOC_CUTOFF_ISO, FRESH_DOC_MULTIPLIER,
+    CHUNK_TOKEN_BUDGET, EMBEDDING_MODEL, FAISS_PREFETCH_MULT, FRESH_DOC_CUTOFF_ISO, FRESH_DOC_MULTIPLIER,
     INDEX_DIR, RECENCY_BONUS_MAX, RECENCY_WINDOW_DAYS, RETRIEVAL_TOP_K, RRF_K,
 )
-from citedesk.corpus_rules import pinned_docs
+from citedesk.corpus_rules import pinned_docs, rules_fingerprint
 from citedesk.text import tokenize
 
 logger = logging.getLogger("pipeline_retrieval")
@@ -99,11 +99,30 @@ def get_resources() -> Resources:
             f"Index is inconsistent (faiss={index.ntotal}, metadata={len(metadata)}, "
             f"bm25={len(corpus)}). Rebuild it with: citedesk index")
 
+    manifest_path = INDEX_DIR / "manifest.json"
+    if manifest_path.exists():
+        for problem in manifest_warnings(json.loads(manifest_path.read_text(encoding="utf-8"))):
+            logger.warning("Index may be stale: %s. Rebuild with: citedesk index", problem)
+    else:
+        logger.warning("Index has no manifest.json; rebuild with: citedesk index")
+
     _resources = Resources(
         index=index, metadata=metadata, bm25=BM25Okapi(corpus),
         embedder=SentenceTransformer(EMBEDDING_MODEL),
     )
     return _resources
+
+
+def manifest_warnings(manifest: Dict[str, Any]) -> List[str]:
+    """Reasons the on-disk index no longer matches the current code/config (empty if fresh)."""
+    problems = []
+    if manifest.get("embedding_model") != EMBEDDING_MODEL:
+        problems.append(f"embedding model changed ({manifest.get('embedding_model')} -> {EMBEDDING_MODEL})")
+    if manifest.get("chunk_token_budget") != CHUNK_TOKEN_BUDGET:
+        problems.append(f"chunk size changed ({manifest.get('chunk_token_budget')} -> {CHUNK_TOKEN_BUDGET})")
+    if manifest.get("corpus_rules") != rules_fingerprint():
+        problems.append("corpus_rules.yaml changed")
+    return problems
 
 
 # --------------------------------------------------------------------------- #
@@ -195,7 +214,7 @@ def search(res: Resources, query_text: str, filter_company: Optional[str],
             mask = None
 
     prefetch = min(n, top_k * FAISS_PREFETCH_MULT)
-    vec = np.asarray(res.embedder.encode([query_text], normalize_embeddings=True), dtype="float32")
+    vec = np.asarray(res.embedder.encode([query_text], normalize_embeddings=True, show_progress_bar=False), dtype="float32")
 
     # Dense. When filtering, scan the whole (flat) index and filter before truncating.
     distances, ids = res.index.search(vec, n if mask is not None else prefetch)

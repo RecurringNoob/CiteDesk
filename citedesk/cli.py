@@ -129,6 +129,10 @@ def main(argv=None) -> None:
     _load_env()
     logging.basicConfig(level=getattr(logging, Settings.from_env().log_level, logging.INFO),
                         format="%(asctime)s %(levelname)-7s %(name)s: %(message)s", datefmt="%H:%M:%S")
+    for noisy in ("httpx", "httpcore", "google_genai", "google.genai", "huggingface_hub",
+                  "sentence_transformers", "faiss", "tldextract", "urllib3", "filelock", "transformers"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
+    logging.getLogger("presidio-analyzer").setLevel(logging.ERROR)   # one warning per NER label otherwise
     args = build_parser().parse_args(argv)
     sys.exit(args.func(args))
 

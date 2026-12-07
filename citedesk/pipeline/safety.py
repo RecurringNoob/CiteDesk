@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict
 
-from citedesk.utils.gemini_client import LLMClient
+from citedesk.utils.gemini_client import LLMClient, failure_reason
 
 logger = logging.getLogger("pipeline_safety")
 
@@ -175,8 +175,8 @@ async def run_stage_2_3(state: Dict[str, Any], llm_client: LLMClient) -> Dict[st
             temperature=0.0,
         )
     except Exception as exc:  # noqa: BLE001 - any failure must fail closed
-        logger.error("Classification call failed: %s", type(exc).__name__)
-        return _fail_closed(state, type(exc).__name__)
+        logger.error("Classification call failed: %s", failure_reason(exc))
+        return _fail_closed(state, failure_reason(exc))
 
     threat = resp.get("threat_type")
     request_type = resp.get("request_type")
@@ -197,9 +197,14 @@ async def run_stage_2_3(state: Dict[str, Any], llm_client: LLMClient) -> Dict[st
     state["is_adversarial"] = threat in CRITICAL_THREATS
 
     csv_co = state.get("company_csv", "Unknown")
-    if csv_co != "Unknown" and csv_co != company:
-        # The CSV company field may be deliberately misleading; the model read
-        # the actual content, so its inference wins (recorded for the trace).
+    if csv_co != "Unknown" and company == "Unknown":
+        # The model found no product signal in the text; the ticket form's company field is the
+        # only evidence left, so use it for retrieval instead of searching every corpus.
+        state["company_inferred"] = csv_co
+        logger.info("Model found no company signal; using CSV company %s.", csv_co)
+    elif csv_co != "Unknown" and csv_co != company:
+        # The CSV field may be deliberately misleading; the model read the actual content,
+        # so a *contradicting* inference wins.
         logger.warning("Company mismatch: CSV=%s, model=%s (using model).", csv_co, company)
 
     if threat in CRITICAL_THREATS:

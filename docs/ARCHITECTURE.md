@@ -45,6 +45,8 @@ Evaluated in order; the first to fire wins (`pipeline/escalation.py`):
 2. `high` risk and raw confidence < 0.55
 3. nothing retrieved
 4. company ambiguous across corpora (CSV company may break the tie, then evaluation **continues**)
+4b. company still unknown and raw confidence < 0.60 (out-of-scope tickets exempt): a human decides
+    which product it is, instead of retrieval luck choosing one
 5. product area unknown
 6. PII present on a `high`/`critical` ticket
 7. raw confidence below a risk-scaled threshold (low 0.30, medium 0.45, other 0.50)
@@ -69,7 +71,8 @@ handoff (department `security`); classified harmful requests get a refusal and n
 2. **Per-action validation** against `data/api_specs/internal_tools.json`; one bad action is dropped
    and noted, the rest survive.
 3. **Token hygiene.** Actions referencing a PII token missing from this ticket's vault are rejected.
-4. **De-vaulting** restores real values only inside validated parameters.
+4. **De-vaulting** restores real values only inside validated identifier parameters. The free-text
+   `escalate_to_human.summary` is scrubbed instead, so a card number or SSN never reaches a ticket note.
 5. **Scrubbing** removes tokens and raw PII from the free-text response and justification.
 
 ## PII handling
@@ -86,8 +89,15 @@ email, phone, SSN, credit card and IBAN; regex rules cover partial and masked ca
   candidate pool.
 - Reciprocal Rank Fusion merges the two lists; a freshness bonus breaks ties between conflicting
   documents. Freshness is measured against the newest document in the index, never the wall clock.
-- `corpus_rules.yaml` lists files excluded from the index and documents force-included for known
-  blind spots, each with a documented reason.
+- **Provenance gating.** Genuine scraped pages carry a `source_url` in their frontmatter. With
+  `require_source_url: true` (the default in `corpus_rules.yaml`), a document without one is not
+  indexed unless it is on the `trusted_unsourced` allowlist. This exists because a live run showed an
+  unsourced file, filed under the wrong corpus, supplying an invented policy exception to a
+  customer-facing answer. The check proves a document *claims* a source, not that the claim is true:
+  someone who can write to `data/` can forge a `source_url`, so treat the corpus as trusted input.
+- `corpus_rules.yaml` also lists explicit skips and force-included documents, each with a reason.
+- `citedesk index` writes a manifest (embedding model, chunk budget, rules fingerprint, excluded
+  unsourced files); `citedesk run` warns when the index no longer matches the code.
 
 ## Confidence and calibration
 
@@ -119,7 +129,7 @@ Labels CSV columns: `issue`, `status` (`replied`/`escalated`), optionally `reque
 
 ## Testing
 
-`pytest` runs ~210 offline tests: a scripted fake LLM, a tiny **real** FAISS + BM25 index, and the
+`pytest` runs 240+ offline tests: a scripted fake LLM, a tiny **real** FAISS + BM25 index, and the
 real PII, gate and validator code. End-to-end tests run the full pipeline over `examples/` and
 `tests/fixtures/` and assert determinism, per-ticket PII isolation, injection hard-stops and
 graceful degradation. The output validator (`citedesk validate`) checks cross-field invariants such
@@ -131,6 +141,7 @@ as "every escalated row carries a handoff".
 - Prompt-injection screening relies on one LLM call plus tag-delimiting; there is no independent
   deterministic pre-screen (encodings, homoglyphs).
 - PII detection does not cover names or addresses.
-- The generation stage trusts the retrieved corpus; a poisoned document is only mitigated by
-  `corpus_rules.yaml` curation and freshness ordering.
+- `lock_account` / `verify_identity` keyword rules are English-only.
+- The generation stage trusts the retrieved corpus. Provenance gating blocks unattributed documents,
+  but cannot detect a forged `source_url` or a poisoned page that was genuinely scraped.
 - Index building (`citedesk index`) needs the embedding model and is not covered by the offline tests.

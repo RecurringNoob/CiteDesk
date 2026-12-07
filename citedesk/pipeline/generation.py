@@ -20,7 +20,7 @@ from typing import Any, Dict, List, Set
 from citedesk.config import TOOLS_SPEC_PATH
 from citedesk.pipeline.escalation import ensure_escalate_action
 from citedesk.pipeline.safety import wrap_untrusted
-from citedesk.utils.gemini_client import LLMClient
+from citedesk.utils.gemini_client import LLMClient, failure_reason
 
 logger = logging.getLogger("pipeline_generation")
 
@@ -356,10 +356,10 @@ async def run_stage_7(state: Dict[str, Any], llm_client: LLMClient) -> Dict[str,
             system_instruction=SYSTEM_INSTRUCTION, contents=contents,
             response_schema=GENERATION_SCHEMA, temperature=0.0)
     except Exception as exc:  # noqa: BLE001
-        logger.error("Generation failed: %s", type(exc).__name__)
+        logger.error("Generation failed: %s", failure_reason(exc))
         state.update(status="escalated", escalation_rule="generation_failed",
                      response=GENERIC_FAILURE_RESPONSE, source_documents="",
-                     justification=_join(gate_reason, f"Response generation failed ({type(exc).__name__})."))
+                     justification=_join(gate_reason, f"Response generation failed ({failure_reason(exc)})."))
         ensure_escalate_action(state, state["justification"])  # upstream actions are preserved
         return state
 

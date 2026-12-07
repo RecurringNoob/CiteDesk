@@ -14,7 +14,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from citedesk.config import (
     CONFIDENCE_THRESHOLDS, DEFAULT_CONFIDENCE_THRESHOLD, HARMFUL_REQUEST_STATUS,
-    HIGH_RISK_MIN_CONFIDENCE,
+    HIGH_RISK_MIN_CONFIDENCE, UNKNOWN_COMPANY_MIN_CONFIDENCE,
 )
 
 logger = logging.getLogger("pipeline_escalation")
@@ -62,7 +62,8 @@ def pick_department(area: str, reason: str, issue: str) -> str:
     return "general"
 
 
-def build_escalate_action(risk_level: str, product_area: str, reason: str, issue_text: str = "") -> Dict[str, Any]:
+def build_escalate_action(risk_level: str, product_area: str, reason: str, issue_text: str = "",
+                          department: Optional[str] = None) -> Dict[str, Any]:
     """A schema-valid ``escalate_to_human`` action with a readable summary."""
     reason = reason or "Escalated for human review."
     snippet = (issue_text or "")[:120].replace("\n", " ").strip()
@@ -73,20 +74,21 @@ def build_escalate_action(risk_level: str, product_area: str, reason: str, issue
         "action": "escalate_to_human",
         "parameters": {
             "priority": _PRIORITY.get((risk_level or "").lower(), "normal"),
-            "department": pick_department(product_area, reason, issue_text),
+            "department": department or pick_department(product_area, reason, issue_text),
             "summary": summary[:500],
         },
     }
 
 
-def ensure_escalate_action(state: Dict[str, Any], reason: Optional[str] = None) -> None:
+def ensure_escalate_action(state: Dict[str, Any], reason: Optional[str] = None,
+                           department: Optional[str] = None) -> None:
     """Append an ``escalate_to_human`` action if the ticket does not have one yet."""
     actions = state.setdefault("actions_taken", [])
     if not any(a.get("action") == "escalate_to_human" for a in actions):
         actions.append(build_escalate_action(
             state.get("risk_level", ""), state.get("product_area", ""),
             reason or state.get("justification") or "Escalated upstream.",
-            state.get("issue_tokenized", ""),
+            state.get("issue_tokenized", ""), department,
         ))
 
 
@@ -107,6 +109,10 @@ _POLICY_CONTEXT_RE = re.compile(
 _NEGATION_RE = re.compile(r"(\bnot\b|n't\b|\bnever\b|\bwithout\b).{0,20}$", re.IGNORECASE)
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?\n])\s+")
 
+_INFO_QUESTION_RE = re.compile(
+    r"^\W*(how|what|where|when|why|which|is|are|does|do|will|would|should)\b"
+    r"|\bhow\s+(do|can|to|would|does)\b|\bwhat\s+(happens|if|will)\b", re.IGNORECASE)
+
 _DESTRUCTIVE_RE = re.compile(
     r"\b(delete|remove|close|erase|cancel)\b.{0,25}\b(account|subscription|everything|all\s+(my\s+)?data)\b",
     re.IGNORECASE)
@@ -124,6 +130,14 @@ def reports_compromise(text: str) -> bool:
     return False
 
 
+def requests_destructive_action(text: str) -> bool:
+    """True when the customer asks us to delete/cancel something, not when they ask *about* it."""
+    for sentence in _SENTENCE_SPLIT_RE.split(text or ""):
+        if _DESTRUCTIVE_RE.search(sentence) and not _INFO_QUESTION_RE.search(sentence):
+            return True
+    return False
+
+
 def inject_safety_actions(state: Dict[str, Any]) -> None:
     """Add ``lock_account`` / ``verify_identity`` based on what the CUSTOMER wrote."""
     actions = state.setdefault("actions_taken", [])
@@ -136,7 +150,7 @@ def inject_safety_actions(state: Dict[str, Any]) -> None:
             "user_identifier": emails[0] if emails else "unknown_user",
             "lock_reason": "suspected_fraud"}})
 
-    if (_DESTRUCTIVE_RE.search(user_text) or _DESTRUCTIVE_RE.search(subject)) and not any(
+    if (requests_destructive_action(user_text) or requests_destructive_action(subject)) and not any(
             a.get("action") == "verify_identity" for a in actions):
         actions.insert(0, {"action": "verify_identity", "parameters": {
             "method": "email_otp", "target": emails[0] if emails else "unknown"}})
@@ -189,6 +203,19 @@ def rule_4_ambiguous_company(state):
     return f"Ambiguous company domain spanning multiple corpora: {sorted(companies)}."
 
 
+def rule_4b_unknown_company(state):
+    """Company still unknown (after the CSV tiebreak): don't let retrieval luck pick the product.
+
+    Out-of-scope tickets (request_type == invalid) are exempt; they never needed a product.
+    """
+    if state.get("company_inferred") != "Unknown" or state.get("request_type") == "invalid":
+        return None
+    conf = _confidence(state)
+    if conf is None or conf < UNKNOWN_COMPANY_MIN_CONFIDENCE:
+        return (f"Company could not be determined, so any answer would rest on retrieval alone "
+                f"(confidence {conf} < {UNKNOWN_COMPANY_MIN_CONFIDENCE}).")
+
+
 def rule_5_unknown_area(state):
     if state.get("product_area") in (None, "", "unknown", "Unknown"):
         return "Product area is unknown or could not be classified."
@@ -213,6 +240,7 @@ RULES: List[Tuple[str, Rule]] = [
     ("rule_2_high_risk_low_conf", rule_2_high_risk_low_conf),
     ("rule_3_no_grounding", rule_3_no_grounding),
     ("rule_4_ambiguous_company", rule_4_ambiguous_company),
+    ("rule_4b_unknown_company", rule_4b_unknown_company),
     ("rule_5_unknown_area", rule_5_unknown_area),
     ("rule_6_pii_high_risk", rule_6_pii_high_risk),
     ("rule_7_low_confidence", rule_7_low_confidence),
@@ -226,7 +254,7 @@ def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
     # Blocked tickets skip the rules but must still reach a human: a security block that
     # emits no handoff action would be reported as "escalated" with nobody notified.
     if state.get("status") == "SECURITY_BLOCK":
-        ensure_escalate_action(state, state.get("justification"))
+        ensure_escalate_action(state, state.get("justification"), department="security")
         return state
 
     # Harmful requests get a safe refusal (configurable) with no tool actions.

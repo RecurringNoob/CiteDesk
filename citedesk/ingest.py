@@ -27,8 +27,8 @@ from langchain_text_splitters import (
 from sentence_transformers import SentenceTransformer
 from transformers import AutoTokenizer
 
-from citedesk.config import CORPUS_DIRS, EMBEDDING_MODEL, INDEX_DIR, REPO_ROOT
-from citedesk.corpus_rules import load_corpus_rules, rules_fingerprint, should_skip
+from citedesk.config import CHUNK_TOKEN_BUDGET, CORPUS_DIRS, EMBEDDING_MODEL, INDEX_DIR, REPO_ROOT
+from citedesk.corpus_rules import exclusion_reason, load_corpus_rules, rules_fingerprint
 from citedesk.text import tokenize
 
 # ---------------------------------------------------------------------------
@@ -41,7 +41,7 @@ logger = logging.getLogger("indexer")
 # ---------------------------------------------------------------------------
 
 # Raised from 256 → 350 (V3 FIX-8).
-MODEL_MAX_TOKENS: int = 350
+MODEL_MAX_TOKENS: int = CHUNK_TOKEN_BUDGET
 
 # Minimum non-whitespace chars per sub-chunk (V3 FIX-11).
 MIN_CHUNK_BODY_CHARS: int = 40
@@ -316,8 +316,15 @@ def main() -> None:
     embedding_model = SentenceTransformer(EMBEDDING_MODEL)
     rules = load_corpus_rules()
 
+    window = getattr(embedding_model, "max_seq_length", None)
+    if window is not None and window < CHUNK_TOKEN_BUDGET:
+        raise SystemExit(
+            f"Embedding model window ({window} tokens) is smaller than CHUNK_TOKEN_BUDGET "
+            f"({CHUNK_TOKEN_BUDGET}); chunks would be silently truncated. Lower the budget in config.py.")
+
     all_chunks: List[str] = []
     all_metadata: List[Dict[str, Any]] = []
+    unsourced: List[str] = []
 
     for d_str in CORPUS_DIRS:
         dir_path = REPO_ROOT / d_str
@@ -326,14 +333,22 @@ def main() -> None:
             continue
         processed = skipped = 0
         for md_file in sorted(dir_path.rglob("*.md")):  # sorted => reproducible index order
-            if should_skip(md_file, rules):
+            reason = exclusion_reason(md_file, rules, REPO_ROOT)
+            if reason:
                 skipped += 1
+                if reason == "no_provenance":
+                    unsourced.append(md_file.relative_to(REPO_ROOT).as_posix())
                 continue
             c, m = process_markdown_file(md_file, REPO_ROOT, tokenizer)
             all_chunks.extend(c)
             all_metadata.extend(m)
             processed += 1
         logger.info("%s: %d files processed, %d skipped.", d_str, processed, skipped)
+
+    if unsourced:
+        logger.warning("Excluded %d document(s) with no source_url (not in trusted_unsourced):", len(unsourced))
+        for path in unsourced:
+            logger.warning("  - %s", path)
 
     if not all_chunks:
         raise SystemExit("No chunks extracted. Is the corpus present under data/?")
@@ -357,7 +372,9 @@ def main() -> None:
         counts[m["company"]] = counts.get(m["company"], 0) + 1
     (INDEX_DIR / "manifest.json").write_text(json.dumps({
         "embedding_model": EMBEDDING_MODEL, "chunks": len(all_chunks),
-        "chunks_by_company": counts, "corpus_rules": rules_fingerprint()}, indent=2), encoding="utf-8")
+        "chunks_by_company": counts, "corpus_rules": rules_fingerprint(),
+        "chunk_token_budget": CHUNK_TOKEN_BUDGET, "model_window": window,
+        "excluded_no_provenance": unsourced}, indent=2), encoding="utf-8")
 
     for company, n in sorted(counts.items()):
         logger.info("  %-12s %d chunks", company, n)

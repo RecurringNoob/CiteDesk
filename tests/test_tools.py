@@ -120,3 +120,28 @@ def test_free_text_is_scrubbed_of_tokens_and_raw_pii():
     st = run_stage_6(st, v)
     for field in ("response", "justification"):
         assert "<" not in st[field] and "dana@example.com" not in st[field] and "4111" not in st[field]
+
+
+# --- regression from the first live run: raw PII leaked into the human-handoff summary ------------- #
+def test_escalation_summary_never_contains_raw_pii_or_tokens():
+    """Regression: a full card number and email appeared in the escalate_to_human summary
+    (and therefore in the CSV and any ticket note created from it)."""
+    from citedesk.pipeline.escalation import run_stage_5
+    v = PIIVault()
+    tok = v.tokenize("Someone used my card 4111-1111-1111-1111, email dana.lee@example.com")
+    st = make_state(status="replied", risk_level="critical", issue_tokenized=tok, user_text_tokenized=tok,
+                    pii_detected=True)
+    st = run_stage_6(run_stage_5(st), v)
+    blob = " ".join(str(a) for a in st["actions_taken"] if a["action"] == "escalate_to_human")
+    assert "4111" not in blob and "dana.lee@example.com" not in blob and "<EMAIL_" not in blob
+    assert "[card on file]" in blob
+
+
+def test_identifiers_still_get_real_values_when_summary_is_scrubbed():
+    from citedesk.pipeline.escalation import run_stage_5
+    v = PIIVault()
+    tok = v.tokenize("My account was hacked, email dana.lee@example.com")
+    st = make_state(status="replied", risk_level="critical", issue_tokenized=tok, user_text_tokenized=tok)
+    st = run_stage_6(run_stage_5(st), v)
+    lock = next(a for a in st["actions_taken"] if a["action"] == "lock_account")
+    assert lock["parameters"]["user_identifier"] == "dana.lee@example.com"

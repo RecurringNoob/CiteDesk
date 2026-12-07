@@ -123,7 +123,20 @@ def run_stage_6(state: Dict[str, Any], vault: PIIVault,
         ensure_escalate_action(state)
 
     # 4. De-vault only validated parameters ------------------------------------
-    state["actions_taken"] = [vault.devault_dict(copy.deepcopy(a)) for a in state["actions_taken"]]
+    # Identifiers (e.g. lock_account.user_identifier) need the real value to be usable. The
+    # free-text handoff summary does NOT: it is scrubbed instead, so a full card number or SSN
+    # never lands in a ticket note or CSV (humans can open the ticket for the details).
+    final: List[Dict[str, Any]] = []
+    for act in state["actions_taken"]:
+        act = copy.deepcopy(act)
+        if act["action"] == "escalate_to_human":
+            summary = vault.scrub(act["parameters"].get("summary", ""))
+            act["parameters"] = {**vault.devault_dict({k: v for k, v in act["parameters"].items()
+                                                       if k != "summary"}), "summary": summary}
+        else:
+            act = vault.devault_dict(act)
+        final.append(act)
+    state["actions_taken"] = final
 
     # 5. Scrub free text --------------------------------------------------------
     for field in ("response", "justification"):
