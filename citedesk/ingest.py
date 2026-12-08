@@ -313,6 +313,9 @@ def main() -> None:
     logger.info("Indexer starting (embedding model: %s).", EMBEDDING_MODEL)
 
     tokenizer = AutoTokenizer.from_pretrained(EMBEDDING_MODEL)
+    # The tokenizer is only used to COUNT tokens when sizing chunks, never to feed the model, so its
+    # 512-token warning ("...will result in indexing errors") is a false alarm. Silence it.
+    tokenizer.model_max_length = int(1e9)
     embedding_model = SentenceTransformer(EMBEDDING_MODEL)
     rules = load_corpus_rules()
 

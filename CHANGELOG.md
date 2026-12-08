@@ -17,9 +17,13 @@
   payments dashboard shows error code 500" (no product named) got Claude Console advice. If the
   company is still unknown and raw confidence is below 0.60, the ticket now escalates (rule 4b).
   When the model finds no company signal, the CSV company is used for retrieval.
-- Chunks were budgeted at 350 tokens but the embedding model reads 256. Measured on the old index
-  this affected roughly 3% of chunks (0.3% certainly), so the impact is small; the budget is now 254
-  and the indexer refuses to run if a model's window is smaller than the budget.
+- Chunks were budgeted at 350 tokens but the embedding model reads 256, so the tail of long chunks
+  was invisible to dense search (BM25 still saw it). The budget is now 254 and the indexer refuses
+  to run if a model's window is smaller than the budget. Rebuilding moved the index from 10,377 to
+  14,629 chunks (+41%, despite 11 fewer documents), so the old truncation was substantial. An
+  earlier note here claimed ~3% of chunks were affected; that rested on an assumed 1.3 word pieces
+  per word and was wrong. The true share was not measured with the real tokenizer (a word-count
+  stand-in suggests roughly 6-12%).
 - The index manifest records the chunk budget, rules fingerprint and excluded files, and
   `citedesk run` warns when the index is stale.
 
