@@ -205,17 +205,15 @@ def unknown_company(**kw):
                          "confidence_score": 0.47, "risk_level": "medium", **kw})
 
 
-def test_unknown_company_with_middling_confidence_escalates():
+@pytest.mark.parametrize("conf", [0.47, 0.63, 0.80, 0.95])
+def test_unknown_company_escalates_no_matter_how_confident_retrieval_is(conf):
     """Regression: 'My payments dashboard shows error 500' (no product named) was answered with
-    Claude-specific advice because retrieval happened to land in the Claude corpus."""
-    st = run_stage_5(unknown_company())
+    Claude Console advice. A 0.60 threshold did not catch it (the ticket scored 0.63 after a
+    re-index), and no threshold can: retrieval confidence says how well text matched, not which
+    product the customer uses."""
+    st = run_stage_5(unknown_company(confidence_raw=conf, confidence_score=conf))
     assert st["status"] == "escalated" and st["escalation_rule"] == "rule_4b_unknown_company"
-    assert "retrieval alone" in st["justification"]
-
-
-def test_unknown_company_with_strong_evidence_is_answered():
-    st = run_stage_5(unknown_company(confidence_raw=0.80, confidence_score=0.80))
-    assert st["status"] == "replied"
+    assert "arbitrary choice of product" in st["justification"]
 
 
 def test_out_of_scope_tickets_do_not_need_a_company():

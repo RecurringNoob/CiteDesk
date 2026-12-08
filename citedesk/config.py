@@ -56,9 +56,6 @@ HARMFUL_REQUEST_STATUS = "replied"
 # Confidence bounds / fixed values. Nothing is ever reported as certain.
 CONF_MIN = 0.05
 CONF_MAX = 0.97
-# A ticket whose company cannot be determined (neither the model nor the CSV could say) is only
-# answered from retrieval if the evidence is strong; otherwise a human decides which product it is.
-UNKNOWN_COMPANY_MIN_CONFIDENCE = 0.60
 HARMFUL_REQUEST_CONF = 0.95
 SECURITY_BLOCK_CONF = 0.97
 POLICY_CONF_FLOOR = 0.70

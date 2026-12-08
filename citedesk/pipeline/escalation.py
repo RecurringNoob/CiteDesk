@@ -14,7 +14,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from citedesk.config import (
     CONFIDENCE_THRESHOLDS, DEFAULT_CONFIDENCE_THRESHOLD, HARMFUL_REQUEST_STATUS,
-    HIGH_RISK_MIN_CONFIDENCE, UNKNOWN_COMPANY_MIN_CONFIDENCE,
+    HIGH_RISK_MIN_CONFIDENCE,
 )
 
 logger = logging.getLogger("pipeline_escalation")
@@ -204,16 +204,18 @@ def rule_4_ambiguous_company(state):
 
 
 def rule_4b_unknown_company(state):
-    """Company still unknown (after the CSV tiebreak): don't let retrieval luck pick the product.
+    """Company still unknown (after the CSV tiebreak): a human decides which product it is.
 
-    Out-of-scope tickets (request_type == invalid) are exempt; they never needed a product.
+    This is deliberately NOT a confidence threshold. Retrieval confidence says how well some text
+    matched, not which product the customer uses: a strong match against the Claude corpus does not
+    make a product-less "my dashboard shows error 500" a Claude question. (A 0.60 threshold was tried
+    first; the ticket it was written for scored 0.63 and was answered with Claude advice.)
+    Out-of-scope tickets (request_type == invalid) never needed a product and are exempt.
     """
     if state.get("company_inferred") != "Unknown" or state.get("request_type") == "invalid":
         return None
-    conf = _confidence(state)
-    if conf is None or conf < UNKNOWN_COMPANY_MIN_CONFIDENCE:
-        return (f"Company could not be determined, so any answer would rest on retrieval alone "
-                f"(confidence {conf} < {UNKNOWN_COMPANY_MIN_CONFIDENCE}).")
+    return ("Company could not be determined from the ticket or its company field, so any answer "
+            "would be an arbitrary choice of product; routed to a human.")
 
 
 def rule_5_unknown_area(state):

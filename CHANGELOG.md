@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.3: the unknown-company rule did not catch its own ticket
+
+- ✱ **Rule 4b (0.2.2) used a confidence threshold of 0.60, chosen against the ticket's old score of 0.47.**
+  After the index rebuild the same ticket scored 0.63 and was again answered with Claude-specific
+  advice ("check the Claude status page") for a customer who never named a product. Raising the
+  threshold would only have fitted that one ticket. The rule no longer looks at confidence: if the
+  company is unknown after the CSV fallback and the ticket is not out-of-scope, it goes to a human.
+  Tested at 0.47, 0.63, 0.80 and 0.95.
+- `output_trace.jsonl` now records seconds per stage (`ingest`, `classify`, `retrieve`, `generate`),
+  added to explain 40-70 s per-ticket latencies seen in a live run (cause not yet established).
+
 ## 0.2.2: corpus integrity, found in the second live run
 
 **Rebuild the index after applying (`citedesk index`); the old index still contains the excluded files.**
@@ -15,7 +26,8 @@
   "invitations never expire by default"). Invariants over the real corpus are tested.
 - ✱ **Unknown-company tickets were answered from whichever corpus retrieval happened to hit.** "My
   payments dashboard shows error code 500" (no product named) got Claude Console advice. If the
-  company is still unknown and raw confidence is below 0.60, the ticket now escalates (rule 4b).
+  company is still unknown and raw confidence is below 0.60, the ticket now escalates (rule 4b). **Superseded in 0.2.3: the
+  threshold did not work; see above.**
   When the model finds no company signal, the CSV company is used for retrieval.
 - Chunks were budgeted at 350 tokens but the embedding model reads 256, so the tail of long chunks
   was invisible to dense search (BM25 still saw it). The budget is now 254 and the indexer refuses

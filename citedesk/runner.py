@@ -83,7 +83,8 @@ def build_output_row(csv_row: Dict[str, Any], state: Dict[str, Any]) -> Dict[str
     }
 
 
-def _trace(state: Dict[str, Any], idx: int, elapsed: float) -> Dict[str, Any]:
+def _trace(state: Dict[str, Any], idx: int, elapsed: float,
+           stage_s: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
     """Per-ticket debug record (never contains raw PII)."""
     return {
         "ticket": idx,
@@ -100,6 +101,9 @@ def _trace(state: Dict[str, Any], idx: int, elapsed: float) -> Dict[str, Any]:
         "truncated": state.get("truncated"),
         "retrieval_error": state.get("retrieval_error"),
         "elapsed_s": round(elapsed, 3),
+        # Where the time went (seconds). Separates slow LLM calls (classify/generate) from local
+        # CPU work (ingest = PII detection, retrieve = embedding + BM25).
+        "stage_s": stage_s or {},
     }
 
 
@@ -121,11 +125,21 @@ def _failure_state(state: Dict[str, Any], exc: Exception) -> Dict[str, Any]:
     return state
 
 
+async def _timed(name: str, bucket: Dict[str, float], awaitable):
+    """Await a stage and record its wall-clock seconds in ``bucket``."""
+    t = time.perf_counter()
+    try:
+        return await awaitable
+    finally:
+        bucket[name] = round(time.perf_counter() - t, 3)
+
+
 async def process_ticket(csv_row: Dict[str, Any], llm_client: LLMClient, idx: int,
                          retrieval_resources=None) -> Tuple[Dict[str, str], Dict[str, Any]]:
     """Run one ticket through every stage. Never raises."""
     t0 = time.perf_counter()
     state: Dict[str, Any] = {}
+    stage_s: Dict[str, float] = {}
     try:
         if run_stage_0(csv_row) == "CLARIFY":
             state = {
@@ -138,17 +152,17 @@ async def process_ticket(csv_row: Dict[str, Any], llm_client: LLMClient, idx: in
             }
         else:
             vault = PIIVault()  # one vault per ticket: no cross-customer PII exposure
-            state = await run_stage_1(csv_row, vault)
-            state = await run_stage_2_3(state, llm_client)
+            state = await _timed("ingest", stage_s, run_stage_1(csv_row, vault))
+            state = await _timed("classify", stage_s, run_stage_2_3(state, llm_client))
 
             skip_retrieval = (state.get("status") == "SECURITY_BLOCK"
                               or state.get("threat_type") == "HARMFUL_REQUEST"
                               or state.get("classification_failed"))
             if not skip_retrieval:
-                state = await run_stage_4(state, resources=retrieval_resources)
+                state = await _timed("retrieve", stage_s, run_stage_4(state, resources=retrieval_resources))
             state = calculate_confidence(state)
             state = run_stage_5(state)
-            state = await run_stage_7(state, llm_client)
+            state = await _timed("generate", stage_s, run_stage_7(state, llm_client))
             state = run_stage_6(state, vault)
     except Exception as exc:  # noqa: BLE001 - one bad ticket must never kill the batch
         logger.exception("[%d] Unhandled pipeline error", idx)
@@ -157,7 +171,7 @@ async def process_ticket(csv_row: Dict[str, Any], llm_client: LLMClient, idx: in
     elapsed = time.perf_counter() - t0
     logger.info("[%d] %s risk=%s conf=%s rule=%s (%.2fs)", idx, state.get("status"),
                 state.get("risk_level"), state.get("confidence_score"), state.get("escalation_rule"), elapsed)
-    return build_output_row(csv_row, state), _trace(state, idx, elapsed)
+    return build_output_row(csv_row, state), _trace(state, idx, elapsed, stage_s)
 
 
 async def run_batch(rows: List[Dict[str, Any]], llm_client: LLMClient, max_concurrency: int,
