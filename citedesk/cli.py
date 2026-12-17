@@ -72,7 +72,25 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
         "calibration_raw": {"brier": brier_score(conf, y), "ece": expected_calibration_error(conf, y),
                             "bins": reliability_bins(conf, y)},
     }
+    by_conf: dict = {}
+    for r in table:
+        if r.get("label_confidence"):
+            by_conf.setdefault(r["label_confidence"], []).append(r["correct"])
+    if by_conf:   # accuracy on labels you are sure of vs. ones you are not
+        report["accuracy_by_label_confidence"] = {k: {"n": len(v), "status_accuracy": sum(v) / len(v)}
+                                                  for k, v in sorted(by_conf.items())}
     print(json.dumps(report, indent=2))
+    if args.show_errors:
+        print("\nDisagreements (predicted -> label). 'sure' labels first: those are more likely pipeline errors;"
+              "\n'unsure' ones may just be a label to reconsider.\n")
+        wrong = sorted((r for r in table if r["pred_status"] != r["gold_status"]),
+                       key=lambda r: (r.get("label_confidence") != "sure", r.get("ticket") or 0))
+        for r in wrong:
+            print(f'#{r.get("ticket")} [{r.get("label_confidence") or "-"}] {r["pred_status"]} -> {r["gold_status"]}'
+                  f' | rule={r.get("rule")} | raw={r["raw"]:.2f} | {r["snippet"]}'
+                  + (f'\n      note: {r["note"]}' if r.get("note") else ""))
+        if not wrong:
+            print("(none)")
     return 0
 
 
@@ -117,6 +135,9 @@ def build_parser() -> argparse.ArgumentParser:
         e.add_argument("--trace", type=Path, default=None)
         e.add_argument("--labels", type=Path, required=True,
                        help="CSV with columns: issue, status[, request_type].")
+        if name == "evaluate":
+            e.add_argument("--show-errors", action="store_true",
+                           help="List every ticket whose predicted status differs from its label.")
         if name == "calibrate":
             e.add_argument("--save", type=Path, default=CALIBRATION_PATH)
             e.add_argument("--l2", type=float, default=1.0)

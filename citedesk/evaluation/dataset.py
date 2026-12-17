@@ -15,6 +15,17 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", (text or "").strip().lower())
 
 
+def issue_snippet(issue_json: str, width: int = 90) -> str:
+    """First customer message of a conversation, flattened for display."""
+    try:
+        turns = json.loads(issue_json)
+        users = [str(t.get("content", "")) for t in turns if isinstance(t, dict) and t.get("role") == "user"]
+        text = users[0] if users else str(issue_json)
+    except (ValueError, TypeError):
+        text = str(issue_json)
+    return re.sub(r"\s+", " ", text).strip()[:width]
+
+
 def _read_csv(path: Path) -> List[Dict[str, str]]:
     with open(path, newline="", encoding="utf-8") as fh:
         return [{(k or "").strip().lower().replace(" ", "_"): (v or "") for k, v in row.items()}
@@ -55,5 +66,12 @@ def build_eval_table(predictions: Path, trace: Path, labels: Path) -> List[Dict[
             "pred_status": pred["status"].strip().lower(),
             "gold_status": gold_status,
             "correct": int(correct),
+            # Display / provenance fields (not used by the metrics)
+            "ticket": tr.get("ticket"),
+            "subject": pred.get("subject", ""),
+            "snippet": issue_snippet(lab.get("issue", "")),
+            "rule": tr.get("escalation_rule"),
+            "label_confidence": lab.get("label_confidence", ""),
+            "note": lab.get("note", ""),
         })
     return table
