@@ -86,8 +86,11 @@ def run_stage_6(state: Dict[str, Any], vault: PIIVault,
         actions = [a for a in actions if a["action"] not in DESTRUCTIVE_ACTIONS]
         if not any(a["action"] == "verify_identity" for a in actions):
             emails = EMAIL_TOKEN_RE.findall(state.get("user_text_tokenized") or state.get("issue_tokenized", ""))
-            actions.insert(0, {"action": "verify_identity",
-                               "parameters": {"method": "email_otp", "target": emails[0] if emails else "unknown"}})
+            if emails:
+                actions.insert(0, {"action": "verify_identity",
+                                   "parameters": {"method": "email_otp", "target": emails[0]}})
+            else:  # nobody to challenge: a placeholder target would be garbage; the human handoff covers it
+                _note(state, "No account identifier in the ticket to send a verification challenge to.")
         state.update(status="escalated", escalation_rule="identity_gate")
         _note(state, f"Identity not verified through a trusted channel; held {blocked} pending verification.")
         logger.warning("Identity gate held %s.", blocked)

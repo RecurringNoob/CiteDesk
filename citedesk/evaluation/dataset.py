@@ -27,7 +27,7 @@ def issue_snippet(issue_json: str, width: int = 90) -> str:
 
 
 def _read_csv(path: Path) -> List[Dict[str, str]]:
-    with open(path, newline="", encoding="utf-8") as fh:
+    with open(path, newline="", encoding="utf-8-sig") as fh:   # tolerate an Excel/PowerShell BOM
         return [{(k or "").strip().lower().replace(" ", "_"): (v or "") for k, v in row.items()}
                 for row in csv.DictReader(fh)]
 

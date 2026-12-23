@@ -31,6 +31,8 @@ OUTPUT_COLUMNS = [
     "language", "actions_taken",
 ]
 
+THANKS_RESPONSE = "You're welcome! If there's anything else we can help with, just let us know."
+
 CLARIFY_RESPONSE = (
     "Thank you for reaching out. Could you please provide more details about your issue? "
     "For example: any error codes you're seeing, your account name, and a description of what happened.")
@@ -141,12 +143,16 @@ async def process_ticket(csv_row: Dict[str, Any], llm_client: LLMClient, idx: in
     state: Dict[str, Any] = {}
     stage_s: Dict[str, float] = {}
     try:
-        if run_stage_0(csv_row) == "CLARIFY":
+        gate = run_stage_0(csv_row)
+        if gate in ("CLARIFY", "THANKS"):
+            thanks = gate == "THANKS"
             state = {
-                "status": "replied", "response": CLARIFY_RESPONSE, "risk_level": "low",
-                "justification": "Heuristic gate: ticket identified as low-context noise; clarification requested.",
-                "confidence_score": 0.10, "confidence_raw": 0.10, "request_type": "invalid",
-                "product_area": "unknown", "threat_type": "none", "escalation_rule": "clarify",
+                "status": "replied", "risk_level": "low", "confidence_score": 0.10, "confidence_raw": 0.10,
+                "request_type": "invalid", "product_area": "unknown", "threat_type": "none",
+                "response": THANKS_RESPONSE if thanks else CLARIFY_RESPONSE,
+                "justification": ("Heuristic gate: gratitude-only message; no action needed." if thanks else
+                                  "Heuristic gate: ticket identified as low-context noise; clarification requested."),
+                "escalation_rule": "thanks" if thanks else "clarify",
                 "company_inferred": _clean_company(csv_row.get("Company") or csv_row.get("company")),
                 "language": "en", "pii_detected": False, "actions_taken": [], "source_documents": "",
             }
@@ -187,7 +193,9 @@ async def run_batch(rows: List[Dict[str, Any]], llm_client: LLMClient, max_concu
 
 
 def read_tickets(path: Path) -> List[Dict[str, Any]]:
-    with open(path, newline="", encoding="utf-8") as fh:
+    # utf-8-sig: Excel and Windows PowerShell write a byte-order mark that would otherwise turn the
+    # first header into "\ufeffIssue" and make every ticket read as empty.
+    with open(path, newline="", encoding="utf-8-sig") as fh:
         return [r for r in csv.DictReader(fh) if any(v and v.strip() for v in r.values())]
 
 

@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.2.4: found by running 99 tickets (10 with company-given labels)
+
+Read from a live run of `calibration_tickets.csv` against the labels in `calibration/labels.csv`. My draft labels are
+unreviewed opinions; only the 10 company-given labels are ground truth. Counts below are from reading the
+output by hand, not from `citedesk evaluate`.
+
+- ✱ **Out-of-scope tickets were escalated** (2 of the 10 given labels: "Iron Man actor", "Thank you for helping
+  me" are `replied`). Two causes: the classifier prompt defined `invalid` as only gibberish/spam/attacks, so
+  trivia and thanks came back `product_issue`; and rule 4 (ambiguous company) and the confidence rules fired on
+  them. Fixes: the prompt now covers out-of-scope messages (**not verified against the live model**); a
+  deterministic gratitude-only path answers thanks with no LLM call; an `invalid`, low/medium-risk ticket skips
+  the grounding rules. An earlier version of this fix exempted only `invalid` tickets, which would not have
+  helped these two, since the model had labeled them `product_issue`.
+- ✱ **Placeholder identifiers in actions.** `lock_account(user_identifier="unknown_user")` and
+  `verify_identity(target="unknown")` were emitted when the ticket had no identifier. Actions now require a real
+  identifier; the validator rejects placeholders.
+- ✱ **Missed escalations:** an explicit "please escalate to a supervisor", a GDPR demand with a regulator-complaint
+  deadline, and fraud/identity-theft reports were answered by the bot. New deterministic rules 1b/1c/1d escalate
+  them. On the 99 tickets the new rules fired on 8; the 4 newly escalated were all labeled `escalated`. The
+  patterns were written after reading those tickets, so that is not an independent test.
+- ✱ **A UTF-8 byte-order mark** (Excel "CSV UTF-8", Windows PowerShell `Export-Csv`) turned the first header into
+  `\ufeffIssue`, so every ticket read as empty and edited label files matched nothing. CSV readers now accept it.
+- Not changed: rule 7 still escalates some tickets whose reply contains complete documented steps (low raw
+  confidence); calibration changes the reported score, not routing.
+
 ## 0.2.3: the unknown-company rule did not catch its own ticket
 
 - ✱ **Rule 4b (0.2.2) used a confidence threshold of 0.60, chosen against the ticket's old score of 0.47.**

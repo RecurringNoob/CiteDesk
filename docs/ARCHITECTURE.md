@@ -39,18 +39,30 @@ Each ticket is a plain `dict` that stages enrich. The important keys:
 
 ## Escalation rules
 
-Evaluated in order; the first to fire wins (`pipeline/escalation.py`):
+Evaluated in order; the first to fire wins (`pipeline/escalation.py`). Rules marked * apply to every
+ticket, including out-of-scope ones.
 
-1. `critical` risk
-2. `high` risk and raw confidence < 0.55
+1. `critical` risk *
+1b. the customer threatens legal or regulatory action or demands legally binding confirmation *
+1c. the customer explicitly asks for an escalation, a supervisor, or a human *
+1d. the customer reports a compromise (fraud, unauthorized access, identity theft) *: a human must verify
+    the account. A `lock_account` action is added only when a real account identifier is present
+2. `high` risk and raw confidence < 0.55 *
+
+*Out-of-scope exemption:* a ticket classified `invalid` at low or medium risk (trivia, thanks, off-topic) is
+answered with a polite reply and skips the remaining rules, which are about whether an answer can be grounded.
+
 3. nothing retrieved
 4. company ambiguous across corpora (CSV company may break the tie, then evaluation **continues**)
-4b. company still unknown (out-of-scope tickets exempt): a human decides which product it is.
-    Deliberately not a confidence threshold: retrieval confidence measures how well text matched,
-    not which product the customer uses, so no score can justify picking a product
+4b. company still unknown: a human decides which product it is. Deliberately not a confidence threshold:
+    retrieval confidence measures how well text matched, not which product the customer uses
 5. product area unknown
 6. PII present on a `high`/`critical` ticket
 7. raw confidence below a risk-scaled threshold (low 0.30, medium 0.45, other 0.50)
+
+Gratitude-only messages ("Thank you for helping me") never reach the gate: stage 0 answers them without an
+LLM call. Actions never carry placeholder identifiers: no real identifier, no `lock_account` /
+`verify_identity` (the validator rejects `unknown` / `unknown_user`).
 
 Special cases: security-blocked tickets skip the rules but still receive an `escalate_to_human`
 handoff (department `security`); classified harmful requests get a refusal and no actions

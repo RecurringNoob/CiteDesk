@@ -36,7 +36,9 @@ def test_ticket_text_can_never_satisfy_the_identity_gate(claim):
     st = run_stage_6(st, PIIVault())
     assert "issue_refund" not in names(st)
     assert st["status"] == "escalated" and st["escalation_rule"] == "identity_gate"
-    assert {"verify_identity", "escalate_to_human"} <= set(names(st))
+    assert "escalate_to_human" in names(st)
+    assert "verify_identity" not in names(st)        # no identifier in the ticket: nobody to challenge
+    assert "unknown" not in str(st["actions_taken"]).lower()
 
 
 def test_gate_produces_a_schema_valid_verification_challenge():

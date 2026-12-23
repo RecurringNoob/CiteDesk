@@ -20,6 +20,8 @@ EXPECTED_HEADERS = [
 VALID_STATUS = {"replied", "escalated"}
 VALID_REQUEST_TYPE = {"product_issue", "feature_request", "bug", "invalid"}
 VALID_RISK = {"low", "medium", "high", "critical"}
+# Stand-ins that once leaked into actions (an executor would act on the literal string).
+PLACEHOLDER_IDS = {"unknown", "unknown_user", "n/a", "none", "null"}
 
 
 def validate_rows(rows: List[Dict[str, str]], headers: List[str], expected_count: int | None = None,
@@ -78,6 +80,9 @@ def validate_rows(rows: List[Dict[str, str]], headers: List[str], expected_count
             errors.append(f"Row {i}: replied ticket carries an escalate_to_human action")
         for act in actions:
             name, params = act.get("action"), act.get("parameters")
+            if isinstance(params, dict) and any(isinstance(v, str) and v.strip().lower() in PLACEHOLDER_IDS
+                                                for v in params.values()):
+                errors.append(f"Row {i}: {name} uses a placeholder identifier instead of a real one")
             if spec and name not in spec:
                 errors.append(f"Row {i}: unknown tool {name!r}")
             elif spec:
@@ -94,9 +99,9 @@ def validate_files(output_csv: Path, input_csv: Path | None = None) -> bool:
         return False
     expected = None
     if input_csv and input_csv.exists():
-        with open(input_csv, newline="", encoding="utf-8") as fh:
+        with open(input_csv, newline="", encoding="utf-8-sig") as fh:
             expected = sum(1 for r in csv.DictReader(fh) if any(v and v.strip() for v in r.values()))
-    with open(output_csv, newline="", encoding="utf-8") as fh:
+    with open(output_csv, newline="", encoding="utf-8-sig") as fh:
         reader = csv.DictReader(fh)
         rows = list(reader)
         headers = reader.fieldnames or []

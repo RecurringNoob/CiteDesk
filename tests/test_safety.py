@@ -71,3 +71,12 @@ async def test_company_resolution_between_csv_and_model(csv_company, model_compa
     state = {**base_state(), "company_csv": csv_company}
     st = await run_stage_2_3(state, FakeLLM(classify=verdict(company_inferred=model_company)))
     assert st["company_inferred"] == expected
+
+
+def test_prompt_defines_invalid_to_include_out_of_scope_messages():
+    """Prompt-text check only. It pins that the instruction exists; whether the live model follows it must
+    be verified with a real run. Regression: `invalid` once meant only gibberish/spam/attacks, so trivia
+    ('who played Iron Man?') and a bare thank-you were classified product_issue and escalated."""
+    text = SYSTEM_INSTRUCTION
+    assert "general-knowledge trivia" in text and "bare thank-you" in text
+    assert "A real question about one of the products, even a vague or badly worded one, is NOT invalid" in text

@@ -69,3 +69,14 @@ def test_validate_files_roundtrip(tmp_path):
         w.writerow(good_row())
     assert validate_files(out) is True
     assert validate_files(tmp_path / "missing.csv") is False
+
+
+def test_placeholder_identifiers_in_actions_are_an_error():
+    """Regression: lock_account(user_identifier='unknown_user') and verify_identity(target='unknown')
+    appeared in a real run; an executor would have acted on the literal strings."""
+    for bad in ('{"user_identifier":"unknown_user","lock_reason":"suspected_fraud"}',):
+        row = good_row(actions_taken=json.dumps([{"action": "lock_account", "parameters": json.loads(bad)}]))
+        assert any("placeholder identifier" in e for e in check(row)[0])
+    row = good_row(actions_taken=json.dumps([{"action": "verify_identity",
+                                              "parameters": {"method": "email_otp", "target": "unknown"}}]))
+    assert any("placeholder identifier" in e for e in check(row)[0])

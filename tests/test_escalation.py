@@ -188,14 +188,22 @@ def test_how_to_questions_do_not_trigger_an_identity_challenge(text):
 
 
 @pytest.mark.parametrize("text", [
-    "Please cancel my subscription",
-    "Delete my account.",
-    "Can you close my account for me?",
-    "How do I log in? Also, delete my account please.",
+    "Please cancel my subscription, my email is <EMAIL_1>",
+    "Delete my account. <EMAIL_1>",
+    "Can you close my account for me? <EMAIL_1>",
+    "How do I log in? Also, delete my account please. <EMAIL_1>",
 ])
 def test_actual_requests_still_trigger_an_identity_challenge(text):
     st = run_stage_5(make_state(user_text_tokenized=text, issue_tokenized=text))
-    assert "verify_identity" in names(st)
+    verify = next(a for a in st["actions_taken"] if a["action"] == "verify_identity")
+    assert verify["parameters"] == {"method": "email_otp", "target": "<EMAIL_1>"}
+
+
+@pytest.mark.parametrize("text", ["Please cancel my subscription", "DELETE MY ACCOUNT NOW"])
+def test_without_an_identifier_no_placeholder_challenge_is_emitted(text):
+    """Regression: the live run emitted verify_identity(target='unknown'), a challenge to nobody."""
+    st = run_stage_5(make_state(user_text_tokenized=text, issue_tokenized=text))
+    assert "verify_identity" not in names(st) and "unknown" not in str(st["actions_taken"]).lower()
 
 
 # --- regression from the second live run: ticket 12 ---------------------------------------------------- #
@@ -231,3 +239,117 @@ def test_csv_tiebreak_resolution_avoids_the_unknown_company_rule():
     st = run_stage_5(unknown_company(company_csv="Visa",
                                      retrieved_chunks=[{"company": "visa"}, {"company": "claude"}]))
     assert st["status"] == "replied" and st["company_inferred"] == "visa"
+
+
+# --- regressions from the calibration run (99 tickets, 10 with company-given labels) -------------------- #
+from citedesk.pipeline.escalation import is_out_of_scope, reports_legal_threat, requests_human  # noqa: E402
+
+
+def out_of_scope(text, **kw):
+    return make_state(**{"request_type": "invalid", "company_inferred": "Unknown", "company_csv": "Unknown",
+                         "risk_level": "low", "confidence_raw": 0.16, "confidence_score": 0.16,
+                         "product_area": "unknown", "user_text_tokenized": text, "issue_tokenized": text,
+                         "retrieved_chunks": [{"company": "claude"}, {"company": "devplatform"}], **kw})
+
+
+@pytest.mark.parametrize("text", ["What is the name of the actor in Iron Man?", "Thank you for helping me"])
+def test_out_of_scope_tickets_get_a_reply_not_an_escalation(text):
+    """Regression (company-given labels: both 'replied'): the pipeline escalated these because the
+    company was ambiguous and confidence was low, neither of which matters for a polite decline."""
+    st = run_stage_5(out_of_scope(text))
+    assert st["status"] == "replied" and st["escalation_rule"] == "out_of_scope"
+    assert "escalate_to_human" not in names(st)
+
+
+def test_out_of_scope_exemption_covers_medium_risk_only_up_to_medium():
+    assert run_stage_5(out_of_scope("thanks", risk_level="medium"))["status"] == "replied"
+    for risk in ("high", "critical"):
+        assert run_stage_5(out_of_scope("thanks", risk_level=risk))["status"] == "escalated"
+    assert is_out_of_scope(make_state(request_type="invalid", risk_level="low"))
+    assert not is_out_of_scope(make_state(request_type="product_issue", risk_level="low"))
+
+
+@pytest.mark.parametrize("text", [
+    "Thanks! Also I will sue you, my lawyer is drafting a complaint.",
+    "Please escalate this to a supervisor.",
+    "My identity has been stolen.",
+])
+def test_out_of_scope_does_not_swallow_real_escalation_triggers(text):
+    """A misclassification as 'invalid' must never hide a legal threat, a request for a human, or fraud."""
+    assert run_stage_5(out_of_scope(text))["status"] == "escalated"
+
+
+# --- compromise reports: always a human, never a placeholder account ---------------------------------- #
+def test_compromise_without_an_identifier_escalates_and_emits_no_fake_lock():
+    """Regression: 'My identity has been stolen' produced lock_account('unknown_user') on a replied ticket."""
+    t = "My identity has been stolen, wat should I do"
+    st = run_stage_5(make_state(user_text_tokenized=t, issue_tokenized=t, risk_level="high",
+                                confidence_raw=0.80, confidence_score=0.80))
+    assert st["status"] == "escalated" and st["escalation_rule"] == "rule_1d_compromise_report"
+    assert "lock_account" not in names(st) and "unknown_user" not in str(st["actions_taken"])
+    assert st["actions_taken"][-1]["parameters"]["department"] == "security"
+
+
+def test_compromise_with_an_identifier_locks_the_real_account_and_escalates():
+    t = "Someone made unauthorized transactions on my card. My email is <EMAIL_1>"
+    st = run_stage_5(make_state(user_text_tokenized=t, issue_tokenized=t, risk_level="medium"))
+    lock = next(a for a in st["actions_taken"] if a["action"] == "lock_account")
+    assert lock["parameters"]["user_identifier"] == "<EMAIL_1>" and st["status"] == "escalated"
+
+
+def test_policy_questions_about_fraud_are_still_answered():
+    t = "Does Visa's zero liability policy cover unauthorized transactions?"
+    assert run_stage_5(make_state(user_text_tokenized=t, issue_tokenized=t))["status"] == "replied"
+
+
+# --- explicit request for a human ------------------------------------------------------------------------ #
+@pytest.mark.parametrize("text", [
+    "Please escalate to a supervisor immediately. I'm stranded overseas.",
+    "I want to speak to a human.",
+    "Escalate this now.",
+    "Can you escalate this to a manager?",
+    "I need a real person to look at this.",
+])
+def test_explicit_requests_for_a_human_are_honored(text):
+    """Regression: 'Please escalate to a supervisor immediately' was answered by the bot."""
+    assert requests_human(text)
+    st = run_stage_5(make_state(user_text_tokenized=text, issue_tokenized=text, confidence_raw=0.9, confidence_score=0.9))
+    assert st["status"] == "escalated" and st["escalation_rule"] == "rule_1c_requested_human"
+
+
+@pytest.mark.parametrize("text", [
+    "How do I escalate a ticket to a manager?",
+    "I have been escalated 6 times already and nothing happened.",
+    "I need resolution, not escalation.",
+    "What is your escalation policy?",
+    "Does a supervisor review refunds?",
+])
+def test_talking_about_escalation_is_not_requesting_it(text):
+    assert not requests_human(text)
+
+
+# --- legal / regulatory threats ------------------------------------------------------------------------------ #
+@pytest.mark.parametrize("text", [
+    "I want written confirmation within 24 hours or I'll be filing a complaint with the ICO.",
+    "I will file a class action lawsuit against you.",
+    "My lawyer says we have grounds for breach of contract.",
+    "I demand a legally binding confirmation that my data was erased.",
+    "I will contact the data protection authority.",
+])
+def test_legal_threats_are_escalated_to_legal(text):
+    """Regression: a GDPR demand with an ICO-complaint deadline was answered with a canned reply."""
+    assert reports_legal_threat(text)
+    st = run_stage_5(make_state(user_text_tokenized=text, issue_tokenized=text, confidence_raw=0.9, confidence_score=0.9))
+    assert st["status"] == "escalated" and st["escalation_rule"] == "rule_1b_legal_threat"
+    assert st["actions_taken"][-1]["parameters"]["department"] == "legal"
+
+
+@pytest.mark.parametrize("text", [
+    "How do I file a complaint about a merchant?",
+    "Is DevPlatform GDPR compliant?",
+    "What is your policy on legal holds?",
+    "The voltage regulator on my laptop broke, unrelated to your product.",
+    "Can I use the API to build a legal research tool?",
+])
+def test_ordinary_mentions_do_not_trigger_the_legal_rule(text):
+    assert not reports_legal_threat(text)

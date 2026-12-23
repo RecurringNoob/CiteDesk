@@ -130,6 +130,37 @@ def reports_compromise(text: str) -> bool:
     return False
 
 
+_LEGAL_RE = re.compile(
+    r"\b(lawsuit|class[- ]action|sue\s+(?:you|them|us|the\s+company)|legal\s+(?:action|counsel|proceedings)"
+    r"|(?:my|our)\s+(?:lawyer|attorney|solicitor|legal\s+(?:team|counsel))|i(?:'m|\s+am)\s+a\s+lawyer"
+    r"|breach\s+of\s+contract|subpoena|legally[- ]binding"
+    r"|(?:file|filing|filed|lodge|lodging)\s+a\s+(?:formal\s+)?(?:complaint|claim)"
+    r"|data\s+protection\s+(?:authority|regulator))\b|\bICO\b", re.IGNORECASE)
+# Escalation requests: "please escalate...", "I want you to escalate...", "escalate this", "speak to a human".
+_HUMAN_REQUEST_RE = re.compile(
+    r"\b(?:please|kindly|can\s+you|could\s+you|i\s+(?:want|need|would\s+like)(?:\s+you)?\s+to|you\s+(?:must|need\s+to|should))\s+escalate\b"
+    r"|^\W*escalate\b"
+    r"|\b(?:speak|talk)\s+(?:to|with)\s+(?:a|an|the|your)?\s*(?:real\s+)?(?:human|person|agent|supervisor|manager|representative)\b"
+    r"|\b(?:want|need)\s+(?:a|an|to\s+(?:speak|talk)\s+to\s+a)\s+(?:real\s+)?(?:human|person)\b", re.IGNORECASE)
+
+
+def _matches_outside_questions(pattern: "re.Pattern[str]", text: str) -> bool:
+    """True if ``pattern`` matches a sentence that is not an informational question
+    ("How do I file a complaint?" is a question about a process, not a complaint)."""
+    return any(pattern.search(s) and not _INFO_QUESTION_RE.search(s)
+               for s in _SENTENCE_SPLIT_RE.split(text or ""))
+
+
+def reports_legal_threat(text: str) -> bool:
+    """The customer threatens legal or regulatory action, or demands legally binding confirmation."""
+    return _matches_outside_questions(_LEGAL_RE, text)
+
+
+def requests_human(text: str) -> bool:
+    """The customer explicitly asks for an escalation, a supervisor, or a human."""
+    return _matches_outside_questions(_HUMAN_REQUEST_RE, text)
+
+
 def requests_destructive_action(text: str) -> bool:
     """True when the customer asks us to delete/cancel something, not when they ask *about* it."""
     for sentence in _SENTENCE_SPLIT_RE.split(text or ""):
@@ -145,15 +176,17 @@ def inject_safety_actions(state: Dict[str, Any]) -> None:
     subject = state.get("subject") or ""
     emails = EMAIL_TOKEN_RE.findall(user_text)
 
-    if reports_compromise(user_text) and not any(a.get("action") == "lock_account" for a in actions):
+    # An action needs a REAL account identifier. Without one we emit nothing rather than a lock on the
+    # literal string "unknown_user" (an executor would try to act on it). A compromise report is
+    # escalated either way (rule_1d), so a human identifies the account.
+    if emails and reports_compromise(user_text) and not any(a.get("action") == "lock_account" for a in actions):
         actions.append({"action": "lock_account", "parameters": {
-            "user_identifier": emails[0] if emails else "unknown_user",
-            "lock_reason": "suspected_fraud"}})
+            "user_identifier": emails[0], "lock_reason": "suspected_fraud"}})
 
-    if (requests_destructive_action(user_text) or requests_destructive_action(subject)) and not any(
+    if emails and (requests_destructive_action(user_text) or requests_destructive_action(subject)) and not any(
             a.get("action") == "verify_identity" for a in actions):
         actions.insert(0, {"action": "verify_identity", "parameters": {
-            "method": "email_otp", "target": emails[0] if emails else "unknown"}})
+            "method": "email_otp", "target": emails[0]}})
 
 
 # --------------------------------------------------------------------------- #
@@ -170,6 +203,35 @@ def _confidence(state: Dict[str, Any]) -> Optional[float]:
 def rule_1_critical(state):
     if state.get("risk_level") == "critical":
         return "Critical risk level detected."
+
+
+def _user_text(state) -> str:
+    return state.get("user_text_tokenized") or state.get("issue_tokenized") or ""
+
+
+def rule_1b_legal_threat(state):
+    if reports_legal_threat(_user_text(state)):
+        return "Customer threatens legal or regulatory action (or demands legally binding confirmation); legal review needed."
+
+
+def rule_1c_requested_human(state):
+    if requests_human(_user_text(state)):
+        return "Customer explicitly asked for an escalation or a human; honoring the request."
+
+
+def rule_1d_compromise_report(state):
+    if reports_compromise(_user_text(state)):
+        return ("Customer reports a security compromise (fraud or unauthorized access); a human must verify "
+                "the account and act.")
+
+
+def is_out_of_scope(state) -> bool:
+    """Ordinary out-of-scope tickets (trivia, thanks, off-topic): a polite reply is the right outcome.
+
+    Only for low/medium risk: anything riskier keeps its escalation rules. These tickets need no
+    company, product area or retrieval confidence to be answered correctly.
+    """
+    return state.get("request_type") == "invalid" and state.get("risk_level") in ("low", "medium")
 
 
 def rule_2_high_risk_low_conf(state):
@@ -237,9 +299,16 @@ def rule_7_low_confidence(state):
                 f"(Rule 7 threshold for this risk level: {threshold}).")
 
 
-RULES: List[Tuple[str, Rule]] = [
+# Rules that apply to EVERY ticket, including out-of-scope ones.
+EARLY_RULES: List[Tuple[str, Rule]] = [
     ("rule_1_critical", rule_1_critical),
+    ("rule_1b_legal_threat", rule_1b_legal_threat),
+    ("rule_1c_requested_human", rule_1c_requested_human),
+    ("rule_1d_compromise_report", rule_1d_compromise_report),
     ("rule_2_high_risk_low_conf", rule_2_high_risk_low_conf),
+]
+# Rules about whether we can ground an answer. Out-of-scope tickets are exempt (see is_out_of_scope).
+LATE_RULES: List[Tuple[str, Rule]] = [
     ("rule_3_no_grounding", rule_3_no_grounding),
     ("rule_4_ambiguous_company", rule_4_ambiguous_company),
     ("rule_4b_unknown_company", rule_4b_unknown_company),
@@ -247,6 +316,7 @@ RULES: List[Tuple[str, Rule]] = [
     ("rule_6_pii_high_risk", rule_6_pii_high_risk),
     ("rule_7_low_confidence", rule_7_low_confidence),
 ]
+RULES: List[Tuple[str, Rule]] = EARLY_RULES + LATE_RULES
 
 
 def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
@@ -271,12 +341,24 @@ def run_stage_5(state: Dict[str, Any]) -> Dict[str, Any]:
         ensure_escalate_action(state)
         return state
 
-    for rule_id, rule in RULES:
-        reason = rule(state)
-        if reason:
-            state.update(status="escalated", escalation_rule=rule_id, justification=reason)
-            ensure_escalate_action(state, reason)
-            return state
+    def _escalate(rules) -> bool:
+        for rule_id, rule in rules:
+            reason = rule(state)
+            if reason:
+                state.update(status="escalated", escalation_rule=rule_id, justification=reason)
+                ensure_escalate_action(state, reason)
+                return True
+        return False
+
+    if _escalate(EARLY_RULES):
+        return state
+
+    if is_out_of_scope(state):
+        state.update(status="replied", escalation_rule="out_of_scope")
+        return state
+
+    if _escalate(LATE_RULES):
+        return state
 
     state["status"] = "replied"
     state["escalation_rule"] = "none"

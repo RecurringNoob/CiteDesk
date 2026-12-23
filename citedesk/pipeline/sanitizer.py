@@ -74,8 +74,25 @@ def _expand_emojis(text: str) -> str:
     return text
 
 
+_THANKS_RE = re.compile(
+    r"^\W*(?:(?:hi|hello|hey)\W+)?(?:thanks|thank\s+you|thx|ty|many\s+thanks|much\s+appreciated|"
+    r"i\s+appreciate\s+(?:it|your\s+help))\b[\w\s,.!']*$", re.IGNORECASE)
+# Words that signal the message is a thank-you AND something else (a complaint or a follow-up request).
+_NOT_JUST_THANKS = frozenset({"but", "still", "however", "not", "doesn't", "didn't", "isn't", "wasn't",
+                              "can't", "cannot", "won't", "issue", "problem", "error", "also", "another", "now"})
+
+
+def is_gratitude_only(text: str) -> bool:
+    """A short message that only says thanks: no question, no request, no domain keyword."""
+    words = text.split()
+    if not words or len(words) > 8 or "?" in text or not _THANKS_RE.match(text.strip()):
+        return False
+    lowered = {w.strip(".,!").lower() for w in words}
+    return not (lowered & _NOT_JUST_THANKS) and not has_domain_keyword(text)
+
+
 def run_stage_0(csv_row: Dict[str, Any]) -> Optional[str]:
-    """Return ``"CLARIFY"`` for pure-noise tickets, else ``None``.
+    """Return ``"CLARIFY"`` for pure-noise tickets, ``"THANKS"`` for gratitude-only ones, else ``None``.
 
     Rules, in order: empty text; URL-only; fewer than 3 tokens with no domain
     word; mostly non-alphabetic with no domain word.
@@ -98,6 +115,9 @@ def run_stage_0(csv_row: Dict[str, Any]) -> Optional[str]:
 
     expanded = _expand_emojis(combined_raw)
     keyword = has_domain_keyword(expanded)
+
+    if is_gratitude_only(content or combined_raw):
+        return "THANKS"
 
     if len(expanded.split()) < 3 and not keyword:
         return "CLARIFY"

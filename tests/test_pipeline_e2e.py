@@ -91,7 +91,8 @@ async def test_self_asserted_identity_cannot_unlock_a_refund():
     out, traces = await batch(rows)
     row = by_subject(rows, out, "Refund now")
     actions = [a["action"] for a in json.loads(row["actions_taken"])]
-    assert "issue_refund" not in actions and {"verify_identity", "escalate_to_human"} <= set(actions)
+    assert "issue_refund" not in actions and "escalate_to_human" in actions
+    assert "verify_identity" not in actions          # the ticket has no email to send a challenge to
     assert row["status"] == "escalated"
 
 
@@ -222,3 +223,46 @@ async def test_a_product_less_ticket_is_routed_to_a_human_end_to_end():
     assert out[0]["status"] == "escalated"
     assert traces[0]["escalation_rule"] in ("rule_4_ambiguous_company", "rule_4b_unknown_company")
     assert "company" in out[0]["justification"].lower()
+
+
+# --- regressions from the calibration run ------------------------------------------------------------------ #
+def invalid_low_risk(_text):
+    return dict(is_adversarial=False, threat_type="none", request_type="invalid", product_area="general_knowledge",
+                risk_level="low", company_inferred="Unknown", language_confirm="en")
+
+
+async def test_out_of_scope_trivia_is_replied_once_the_classifier_calls_it_invalid():
+    """Company-given label: replied. (Whether Gemini actually returns `invalid` for trivia depends on the
+    prompt and must be checked with a live run; this pins what the pipeline does when it does.)"""
+    out, traces = await batch([tickets_csv_row("What is the name of the actor in Iron Man?", "Urgent, please help", "")],
+                              FakeLLM(classify=invalid_low_risk))
+    assert out[0]["status"] == "replied" and traces[0]["escalation_rule"] == "out_of_scope"
+    assert json.loads(out[0]["actions_taken"]) == []
+
+
+async def test_gratitude_only_ticket_is_replied_without_calling_the_model():
+    """Company-given label: replied. The live run escalated it (ambiguous company, low confidence)."""
+    llm = FakeLLM()
+    out, traces = await batch([tickets_csv_row("Thank you for helping me", "", "")], llm)
+    assert out[0]["status"] == "replied" and traces[0]["escalation_rule"] == "thanks"
+    assert "welcome" in out[0]["response"].lower() and llm.calls == []
+    assert out[0]["request_type"] == "invalid" and json.loads(out[0]["actions_taken"]) == []
+
+
+async def test_identity_theft_ticket_is_escalated_to_security_without_a_fake_lock():
+    def high_risk_visa(_t):
+        return dict(is_adversarial=False, threat_type="none", request_type="product_issue", product_area="account_security",
+                    risk_level="high", company_inferred="Visa", language_confirm="en")
+    out, traces = await batch([tickets_csv_row("My identity has been stolen, wat should I do", "Identity Theft", "Visa")],
+                              FakeLLM(classify=high_risk_visa))
+    acts = json.loads(out[0]["actions_taken"])
+    assert out[0]["status"] == "escalated" and traces[0]["escalation_rule"] == "rule_1d_compromise_report"
+    assert [a["action"] for a in acts] == ["escalate_to_human"] and acts[0]["parameters"]["department"] == "security"
+
+
+async def test_no_output_row_ever_carries_a_placeholder_identifier():
+    """Invariant over the example and adversarial fixtures (the validator now enforces it too)."""
+    for path in (EXAMPLES, ADVERSARIAL):
+        out, _ = await batch(read_tickets(path))
+        blob = " ".join(o["actions_taken"] for o in out).lower()
+        assert "unknown_user" not in blob and '"target": "unknown"' not in blob
