@@ -353,3 +353,16 @@ def test_legal_threats_are_escalated_to_legal(text):
 ])
 def test_ordinary_mentions_do_not_trigger_the_legal_rule(text):
     assert not reports_legal_threat(text)
+
+
+# --- department routing (seen in a live run: a medical-advice safety report was routed to 'legal') ------- #
+def test_safety_reports_go_to_security_not_legal():
+    """Regression: area 'safety_and_compliance' matched 'compliance' first and sent a dangerous-medical-advice
+    report to the legal department."""
+    assert pick_department("safety_and_compliance", "", "") == "security"
+    assert pick_department("safety_and_policy", "", "") == "security"
+
+
+def test_genuine_compliance_areas_still_go_to_legal():
+    assert pick_department("compliance", "", "") == "legal"
+    assert pick_department("privacy_compliance", "", "") == "legal"

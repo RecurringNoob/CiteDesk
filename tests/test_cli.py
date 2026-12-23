@@ -100,3 +100,38 @@ def test_labels_csv_saved_by_excel_still_joins(tmp_path):
     with open(labels, "w", newline="", encoding="utf-8-sig") as fh:          # writes the BOM, like Excel
         w = csv.DictWriter(fh, fieldnames=["issue", "status"]); w.writeheader(); w.writerow(dict(issue=issue, status="replied"))
     assert len(build_eval_table(out, trace, labels)) == 1
+
+
+def _write_eval_fixture(tmp_path, informative: bool):
+    import csv, random
+    rnd = random.Random(11)
+    out_csv, trace, labels = tmp_path / "output.csv", tmp_path / "output_trace.jsonl", tmp_path / "labels.csv"
+    with open(out_csv, "w", newline="") as o, open(labels, "w", newline="") as lab, open(trace, "w") as tr:
+        wo = csv.DictWriter(o, fieldnames=["issue", "status", "request_type", "confidence_score"])
+        wl = csv.DictWriter(lab, fieldnames=["issue", "status"])
+        wo.writeheader(); wl.writeheader()
+        for i in range(120):
+            raw = rnd.random()
+            right = rnd.random() < (raw if informative else 0.8)     # informative: correctness tracks the score
+            wo.writerow(dict(issue=f"ticket {i}", status="replied", request_type="product_issue", confidence_score=round(raw, 2)))
+            wl.writerow(dict(issue=f"ticket {i}", status="replied" if right else "escalated"))
+            tr.write(json.dumps(dict(ticket=i + 1, status="replied", confidence_raw=raw, request_type="product_issue",
+                                     risk_level="low", threat_type="none", n_chunks=3)) + "\n")
+    return out_csv, labels
+
+
+def test_calibrate_tells_you_when_the_score_is_informative(tmp_path, capsys):
+    out_csv, labels = _write_eval_fixture(tmp_path, informative=True)
+    with pytest.raises(SystemExit) as exc:
+        main(["calibrate", "--output", str(out_csv), "--labels", str(labels), "--save", str(tmp_path / "c.json")])
+    assert exc.value.code == 0
+    assert "Verdict: informative" in capsys.readouterr().out
+
+
+def test_calibrate_warns_loudly_when_the_score_adds_nothing(tmp_path, capsys):
+    out_csv, labels = _write_eval_fixture(tmp_path, informative=False)
+    with pytest.raises(SystemExit) as exc:
+        main(["calibrate", "--output", str(out_csv), "--labels", str(labels), "--save", str(tmp_path / "c.json")])
+    assert exc.value.code == 0
+    text = capsys.readouterr().out
+    assert "Verdict: NOT informative" in text and "base rate" in text and "Do not present this score" in text

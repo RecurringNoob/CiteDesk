@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.2.5: second 99-ticket run; calibration now says when it adds nothing
+
+Re-run of the 99 tickets after 0.2.4, read from the numbered log lines.
+
+- **Confirmed live:** the 10 company-given labels went from 8/10 to 10/10 (Iron Man is now `invalid` + `replied`
+  on the real model; thanks takes the no-LLM path). The four fraud/legal/human requests (15, 35, 37, 46)
+  are escalated, and no action carries a placeholder identifier.
+- ✱ **The raw confidence score has no ranking power for routing correctness** on this data: AUC 0.50 among replied
+  tickets, 0.52 excluding security blocks (0.58 over all 99). Missed escalations occur in every confidence band, including
+  0.82-0.92. Labels are 89 AI-drafted + 10 company-given, and the features were reconstructed from the log, so treat this as
+  a preview; `citedesk calibrate` on reviewed labels is the real test.
+- ✱ **The calibration guidance would have approved a useless calibrator.** It said to keep a fit whose CV Brier beat the
+  *raw* score, but the raw score is worse than always guessing the base rate. `citedesk calibrate` now reports the
+  constant-baseline Brier and the cross-validated AUC, requires both a 0.01 Brier margin and AUC >= 0.60 for
+  `informative: true`, and prints a plain-language verdict.
+- Department routing: area `safety_and_compliance` matched "compliance" first and sent a dangerous-medical-advice report to
+  `legal`. Safety areas now go to `security`.
+- Run-to-run drift: 3 tickets (26, 33, 59) went from `high` to `medium` risk between the two runs and flipped status.
+  The prompt also changed in 0.2.4, so this is not clean evidence of model variance, but it shows that rule 2 inherits
+  whatever risk level the model emits. Re-run twice on identical code to measure the noise floor before reading a
+  difference of 2-4 tickets as an improvement.
+
 ## 0.2.4: found by running 99 tickets (10 with company-given labels)
 
 Read from a live run of `calibration_tickets.csv` against the labels in `calibration/labels.csv`. My draft labels are

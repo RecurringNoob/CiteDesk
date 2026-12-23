@@ -46,3 +46,27 @@ def routing_report(pred: Sequence[str], gold: Sequence[str]) -> Dict[str, float]
         "missed_escalations": fn,   # the costly error: should have escalated, replied instead
         "over_escalations": fp,
     }
+
+
+def roc_auc(scores: Sequence[float], outcomes: Sequence[int]) -> float:
+    """Probability that a randomly chosen correct case outranks a randomly chosen incorrect one.
+
+    0.5 means the score has no ranking power; 1.0 is perfect. Ties count half. NaN if one class is empty.
+    """
+    s, y = np.asarray(scores, float), np.asarray(outcomes, int)
+    pos = y == 1
+    n1, n0 = int(pos.sum()), int((~pos).sum())
+    if n1 == 0 or n0 == 0:
+        return float("nan")
+    order = np.argsort(s, kind="mergesort")
+    sorted_s, ranks_sorted = s[order], np.empty(len(s))
+    i = 0
+    while i < len(s):
+        j = i
+        while j + 1 < len(s) and sorted_s[j + 1] == sorted_s[i]:
+            j += 1
+        ranks_sorted[i:j + 1] = (i + j) / 2.0 + 1.0
+        i = j + 1
+    ranks = np.empty(len(s))
+    ranks[order] = ranks_sorted
+    return float((ranks[pos].sum() - n1 * (n1 + 1) / 2.0) / (n1 * n0))

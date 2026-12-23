@@ -96,3 +96,49 @@ def test_routing_report_counts_missed_escalations():
     rep = routing_report(["replied", "escalated", "escalated"], ["escalated", "escalated", "replied"])
     assert rep["missed_escalations"] == 1 and rep["over_escalations"] == 1
     assert rep["status_accuracy"] == pytest.approx(1 / 3)
+
+
+# --- does the calibrator carry information, or only rescale? (found with real labeled data) ------------ #
+from citedesk.evaluation.metrics import roc_auc  # noqa: E402
+
+
+def test_roc_auc_known_values_and_ties():
+    assert roc_auc([0.9, 0.8, 0.2, 0.1], [1, 1, 0, 0]) == 1.0
+    assert roc_auc([0.1, 0.2, 0.8, 0.9], [1, 1, 0, 0]) == 0.0
+    assert roc_auc([0.5, 0.5, 0.5, 0.5], [1, 1, 0, 0]) == 0.5          # a constant score ranks nothing
+    assert np.isnan(roc_auc([0.1, 0.9], [1, 1]))                         # one class only: undefined
+
+
+def test_roc_auc_matches_the_pairwise_definition():
+    rng = np.random.default_rng(5)
+    s, y = np.round(rng.random(60), 1), rng.integers(0, 2, 60)           # rounding creates many ties
+    pos, neg = s[y == 1], s[y == 0]
+    brute = np.mean([(p > n) + 0.5 * (p == n) for p in pos for n in neg])
+    assert roc_auc(s, y) == pytest.approx(brute)
+
+
+def uninformative_table(n=200, seed=1, base_rate=0.8):
+    """Correctness is independent of every feature: the score cannot tell right from wrong."""
+    rng = np.random.default_rng(seed)
+    rows = []
+    for _ in range(n):
+        feats = {k: 0.0 for k in FEATURE_NAMES}
+        feats.update(raw=float(rng.uniform(0.05, 0.97)), is_high_risk=float(rng.random() < 0.4))
+        rows.append(dict(raw=feats["raw"], features=feats, correct=int(rng.random() < base_rate)))
+    return rows
+
+
+def test_a_score_that_predicts_routing_is_reported_as_informative():
+    meta = fit_calibrator(synthetic_table()).meta
+    assert meta["informative"] is True and meta["auc_fitted_cv"] >= 0.6
+    assert meta["brier_fitted_cv"] <= meta["brier_constant_baseline"] - 0.01
+
+
+def test_a_score_unrelated_to_correctness_is_reported_as_not_informative():
+    """Regression: the old guidance said 'keep it if CV Brier beats the raw score'. A badly scaled raw
+    score loses to a flat guess, so that rule approves a calibrator that adds nothing."""
+    meta = fit_calibrator(uninformative_table()).meta
+    assert meta["brier_fitted_cv"] < meta["brier_raw"]                    # the old criterion would say 'keep'
+    assert meta["informative"] is False                                    # the new one says no
+    assert meta["auc_fitted_cv"] < 0.6
+    assert meta["base_rate_correct"] == pytest.approx(0.8, abs=0.06)

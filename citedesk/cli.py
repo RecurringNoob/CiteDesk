@@ -107,6 +107,15 @@ def _cmd_calibrate(args: argparse.Namespace) -> int:
     args.save.write_text(json.dumps(cal.to_json(), indent=2), encoding="utf-8")
     print(json.dumps(cal.meta, indent=2))
     print(f"Saved calibration to {args.save}")
+    m = cal.meta
+    if m["informative"]:
+        print("\nVerdict: informative. Out of sample it beats a flat base-rate guess and ranks correct above incorrect.")
+    else:
+        print("\nVerdict: NOT informative. Out of sample the fitted score is no better than always predicting the "
+              f"base rate ({m['base_rate_correct']:.0%} correct): Brier {m['brier_fitted_cv']:.3f} vs "
+              f"{m['brier_constant_baseline']:.3f}, AUC {m['auc_fitted_cv']:.2f} (0.5 = chance).\n"
+              "Calibration only rescaled the number; it did not make it say anything about whether routing is right.\n"
+              "Do not present this score as a meaningful confidence. Consider deleting the saved file.")
     return 0
 
 

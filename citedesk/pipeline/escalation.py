@@ -41,7 +41,7 @@ def _has_any(text: str, keywords: Tuple[str, ...]) -> bool:
 def pick_department(area: str, reason: str, issue: str) -> str:
     area = (area or "").lower().replace("_", " ")
     reason, issue = (reason or "").lower(), (issue or "").lower()
-    if _has_any(area, ("security", "fraud", "identity", "breach")):
+    if _has_any(area, ("security", "safety", "fraud", "identity", "breach")):
         return "security"
     if _has_any(area, ("billing", "refund", "subscription", "payment")):
         return "billing"
